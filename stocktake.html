@@ -1468,134 +1468,256 @@
         // ============================================================
         // ===== EXPORT EXCEL =====
         // ============================================================
-        function exportExcel() {
-            if (!reportRows.length) {
-                showStatus('❌ Tiada data', 'error');
-                return;
+       function exportExcel() {
+    if (!reportRows.length) {
+        showStatus('❌ Tiada data', 'error');
+        return;
+    }
+
+    try {
+        const filter = typeFilter.value;
+        const isRA4A = format === 'RA4A';
+        const today = new Date().toISOString().slice(0, 10);
+        const baseName = fileName || 'stocktake';
+
+        const filtered = reportRows.filter(r => {
+            if (r.isTotal) return true;
+            if (filter === 'outright') return r.typeLabel === 'Outright' || r.typeLabel === '';
+            if (filter === 'csgnmnt') return r.typeLabel === 'Consignment';
+            return true;
+        });
+
+        // Group products by dept
+        const deptMap = {};
+        filtered.forEach(r => {
+            if (!r.isTotal) {
+                const key = (r.dept || 'NO') + ' - ' + (r.deptName || 'DEPT');
+                if (!deptMap[key]) deptMap[key] = [];
+                deptMap[key].push(r);
             }
+        });
 
-            try {
-                const wb = XLSX.utils.book_new();
-                const filter = typeFilter.value;
-                const isRA4A = format === 'RA4A';
-
-                const filtered = reportRows.filter(r => {
-                    if (r.isTotal) return true;
-                    if (filter === 'outright') return r.typeLabel === 'Outright' || r.typeLabel === '';
-                    if (filter === 'csgnmnt') return r.typeLabel === 'Consignment';
-                    return true;
-                });
-
-                // 1. ALL DATA
-                const allRows = filtered.map((r, idx) => formatRow(r, isRA4A, idx + 1));
-                const wsAll = XLSX.utils.json_to_sheet(allRows, { header: getHeaders(isRA4A) });
-                applyStyles(wsAll, isRA4A);
-                XLSX.utils.book_append_sheet(wb, wsAll, 'ALL DATA');
-
-                // 2. VARIANCE ONLY
-                const varFiltered = filtered.filter(r => {
-                    if (r.isTotal) return r.vc !== 0 || r.vr !== 0 || r.vq !== 0;
-                    return r.vq !== 0 || r.vc !== 0 || r.vr !== 0;
-                });
-                const varRows = varFiltered.map((r, idx) => formatRow(r, isRA4A, idx + 1));
-                if (varRows.length) {
-                    const wsVar = XLSX.utils.json_to_sheet(varRows, { header: getHeaders(isRA4A) });
-                    applyStyles(wsVar, isRA4A);
-                    XLSX.utils.book_append_sheet(wb, wsVar, 'VARIANCE ONLY');
-                }
-
-                // 3. DEPT TOTAL ONLY
-                const deptTotalFiltered = filtered.filter(r => r.isTotal === true && r.subType === 'Department');
-                const deptTotalRows = deptTotalFiltered.map((r, idx) => formatRow(r, isRA4A, idx + 1));
-                if (deptTotalRows.length) {
-                    const wsDeptTotal = XLSX.utils.json_to_sheet(deptTotalRows, { header: getHeaders(isRA4A) });
-                    applyStyles(wsDeptTotal, isRA4A);
-                    XLSX.utils.book_append_sheet(wb, wsDeptTotal, 'DEPT TOTAL ONLY');
-                }
-
-                // 4. SPLIT BY DEPT
-                const deptMap = {};
-                filtered.forEach(r => {
-                    if (!r.isTotal) {
-                        const key = (r.dept || 'NO') + ' - ' + (r.deptName || 'DEPT');
-                        if (!deptMap[key]) deptMap[key] = [];
-                        deptMap[key].push(r);
-                    }
-                });
-
-                Object.keys(deptMap).forEach(deptKey => {
-                    const deptRows = deptMap[deptKey];
-                    const rows = [];
-                    let rowCounter = 0;
-                    const deptCode = deptRows[0]?.dept || '';
-                    const deptName = deptRows[0]?.deptName || '';
-                    const brands = [...new Set(deptRows.map(r => r.brand).filter(b => b))];
-
-                    brands.forEach(brand => {
-                        const brandProducts = deptRows.filter(r => r.brand === brand);
-                        brandProducts.forEach(r => {
-                            rows.push(formatRow(r, isRA4A, ++rowCounter));
-                        });
-
-                        let brandTotal = filtered.find(r => r.isTotal && r.subType === 'Brand' && r.name === brand);
-                        if (!brandTotal) {
-                            const c = calculateBrandTotal(deptRows, brand, isRA4A);
-                            brandTotal = {
-                                isTotal: true,
-                                subType: 'Brand',
-                                name: brand,
-                                ...c,
-                                dept: deptCode,
-                                deptName: deptName,
-                                brand: brand
-                            };
-                        }
-                        rows.push(formatRow(brandTotal, isRA4A, ++rowCounter));
-                    });
-
-                    const deptTotal = filtered.find(r => r.isTotal && r.subType === 'Department' && (r.name.includes(deptCode) || r.name.includes(deptName)));
-                    if (deptTotal) {
-                        rows.push(formatRow(deptTotal, isRA4A, ++rowCounter));
-                    } else {
-                        const deptCalc = { ac: 0, ar: 0, rc: 0, rr: 0, adjc: 0, adjr: 0, vc: 0, vr: 0, aq: 0, rq: 0, vq: 0 };
-                        deptRows.forEach(r => {
-                            (isRA4A ? ['ac','ar','rc','rr','adjc','adjr','vc','vr'] : ['aq','ac','ar','rq','rc','rr','vq','vc','vr']).forEach(k => deptCalc[k] += r[k] || 0);
-                        });
-                        const fakeDeptTotal = {
-                            isTotal: true,
-                            subType: 'Department',
-                            name: 'Department Total (' + deptCode + ' - ' + deptName + ')',
-                            ...deptCalc,
-                            dept: deptCode,
-                            deptName: deptName,
-                            brand: ''
-                        };
-                        rows.push(formatRow(fakeDeptTotal, isRA4A, ++rowCounter));
-                    }
-
-                    ['Division', 'Store', 'Company'].forEach(type => {
-                        const total = filtered.find(r => r.isTotal && r.subType === type);
-                        if (total) {
-                            rows.push(formatRow(total, isRA4A, ++rowCounter));
-                        }
-                    });
-
-                    const ws = XLSX.utils.json_to_sheet(rows, { header: getHeaders(isRA4A) });
-                    applyStyles(ws, isRA4A);
-                    XLSX.utils.book_append_sheet(wb, ws, deptKey.substring(0, 31));
-                });
-
-                // 5. EXPORT
-                const today = new Date().toISOString().slice(0, 10);
-                const exportName = `${fileName || 'stocktake'}_${today}.xlsx`;
-                XLSX.writeFile(wb, exportName);
-                showStatus(`✅ Export berjaya: ${exportName}`, 'success');
-
-            } catch(err) {
-                showStatus('❌ Export error: ' + err.message, 'error');
-                console.error(err);
-            }
+        // Helpers
+        function safeSheetName(name, suffix) {
+            let s = name.replace(/[\\\/\?\*\[\]\:]/g, '-');
+            if (suffix) s = s + ' ' + suffix;
+            return s.substring(0, 31);
         }
+
+        function safeFileName(name) {
+            return name.replace(/[\\\/\?\*\[\]\:\s]/g, '_');
+        }
+
+        function buildDeptRows(deptRows, includeStoreTotals) {
+            const rows = [];
+            let rowCounter = 0;
+            const deptCode = deptRows[0]?.dept || '';
+            const deptName = deptRows[0]?.deptName || '';
+            const brands = [...new Set(deptRows.map(r => r.brand).filter(b => b))];
+
+            brands.forEach(brand => {
+                const brandProducts = deptRows.filter(r => r.brand === brand);
+                brandProducts.forEach(r => rows.push(formatRow(r, isRA4A, ++rowCounter)));
+
+                let brandTotal = filtered.find(r => r.isTotal && r.subType === 'Brand' && r.name === brand);
+                if (!brandTotal) {
+                    const c = calculateBrandTotal(deptRows, brand, isRA4A);
+                    brandTotal = {
+                        isTotal: true, subType: 'Brand', name: brand, ...c,
+                        dept: deptCode, deptName: deptName, brand: brand
+                    };
+                }
+                rows.push(formatRow(brandTotal, isRA4A, ++rowCounter));
+            });
+
+            const deptTotal = filtered.find(r =>
+                r.isTotal && r.subType === 'Department' &&
+                (r.name.includes(deptCode) || r.name.includes(deptName))
+            );
+            if (deptTotal) {
+                rows.push(formatRow(deptTotal, isRA4A, ++rowCounter));
+            } else {
+                const deptCalc = { ac: 0, ar: 0, rc: 0, rr: 0, adjc: 0, adjr: 0, vc: 0, vr: 0, aq: 0, rq: 0, vq: 0 };
+                deptRows.forEach(r => {
+                    (isRA4A
+                        ? ['ac','ar','rc','rr','adjc','adjr','vc','vr']
+                        : ['aq','ac','ar','rq','rc','rr','vq','vc','vr']
+                    ).forEach(k => deptCalc[k] += r[k] || 0);
+                });
+                rows.push(formatRow({
+                    isTotal: true, subType: 'Department',
+                    name: 'Department Total (' + deptCode + ' - ' + deptName + ')',
+                    ...deptCalc, dept: deptCode, deptName: deptName, brand: ''
+                }, isRA4A, ++rowCounter));
+            }
+
+            if (includeStoreTotals) {
+                ['Division', 'Store', 'Company'].forEach(type => {
+                    const total = filtered.find(r => r.isTotal && r.subType === type);
+                    if (total) rows.push(formatRow(total, isRA4A, ++rowCounter));
+                });
+            }
+            return rows;
+        }
+
+        function buildVarianceRowsForDept(deptRows, deptCode, deptName) {
+            const varProducts = deptRows.filter(r => {
+                if (isRA4A) return (r.vc !== 0) || (r.vr !== 0) || (r.vm !== 0);
+                return (r.vq !== 0) || (r.vc !== 0) || (r.vr !== 0) || (r.vm !== 0);
+            });
+            if (!varProducts.length) return null;
+
+            const rows = [];
+            let rowCounter = 0;
+            const brands = [...new Set(varProducts.map(r => r.brand).filter(b => b))];
+
+            brands.forEach(brand => {
+                const bp = varProducts.filter(r => r.brand === brand);
+                bp.forEach(r => rows.push(formatRow(r, isRA4A, ++rowCounter)));
+
+                const bt = {
+                    isTotal: true, subType: 'Brand', name: brand + ' Variance',
+                    dept: deptCode, deptName: deptName, brand: brand,
+                    aq: 0, ac: 0, ar: 0, am: 0, rq: 0, rc: 0, rr: 0, rm: 0,
+                    adjq: 0, adjc: 0, adjr: 0, adjm: 0, vq: 0, vc: 0, vr: 0, vm: 0
+                };
+                bp.forEach(r => {
+                    ['aq','ac','ar','am','rq','rc','rr','rm','adjq','adjc','adjr','adjm','vq','vc','vr','vm']
+                        .forEach(k => bt[k] += r[k] || 0);
+                });
+                rows.push(formatRow(bt, isRA4A, ++rowCounter));
+            });
+
+            const dt = {
+                isTotal: true, subType: 'Department',
+                name: 'Department Variance (' + deptCode + ' - ' + deptName + ')',
+                dept: deptCode, deptName: deptName, brand: '',
+                aq: 0, ac: 0, ar: 0, am: 0, rq: 0, rc: 0, rr: 0, rm: 0,
+                adjq: 0, adjc: 0, adjr: 0, adjm: 0, vq: 0, vc: 0, vr: 0, vm: 0
+            };
+            varProducts.forEach(r => {
+                ['aq','ac','ar','am','rq','rc','rr','rm','adjq','adjc','adjr','adjm','vq','vc','vr','vm']
+                    .forEach(k => dt[k] += r[k] || 0);
+            });
+            rows.push(formatRow(dt, isRA4A, ++rowCounter));
+
+            return rows;
+        }
+
+        // ============================================================
+        // ===== FAIL 1: MASTER (semua dept) ==========================
+        // ============================================================
+        const wbMaster = XLSX.utils.book_new();
+
+        // ALL DATA
+        const allRows = filtered.map((r, idx) => formatRow(r, isRA4A, idx + 1));
+        const wsAll = XLSX.utils.json_to_sheet(allRows, { header: getHeaders(isRA4A) });
+        applyStyles(wsAll, isRA4A);
+        XLSX.utils.book_append_sheet(wbMaster, wsAll, 'ALL DATA');
+
+        // VARIANCE ONLY (semua dept)
+        const varFiltered = filtered.filter(r => {
+            if (r.isTotal) return r.vc !== 0 || r.vr !== 0 || r.vq !== 0;
+            return r.vq !== 0 || r.vc !== 0 || r.vr !== 0;
+        });
+        const varRows = varFiltered.map((r, idx) => formatRow(r, isRA4A, idx + 1));
+        if (varRows.length) {
+            const wsVar = XLSX.utils.json_to_sheet(varRows, { header: getHeaders(isRA4A) });
+            applyStyles(wsVar, isRA4A);
+            XLSX.utils.book_append_sheet(wbMaster, wsVar, 'VARIANCE ONLY');
+        }
+
+        // SPLIT BY DEPT
+        Object.keys(deptMap).forEach(deptKey => {
+            const rows = buildDeptRows(deptMap[deptKey], true);
+            const ws = XLSX.utils.json_to_sheet(rows, { header: getHeaders(isRA4A) });
+            applyStyles(ws, isRA4A);
+            XLSX.utils.book_append_sheet(wbMaster, ws, safeSheetName(deptKey));
+        });
+
+        XLSX.writeFile(wbMaster, `${baseName}_MASTER_${today}.xlsx`);
+
+        // ============================================================
+        // ===== FAIL 2..N: SATU FAIL PER DEPT =======================
+        // ===== Setiap fail: ALL DATA + 1 sheet per brand + VARIANCE =
+        // ============================================================
+        const deptFilesCreated = [];
+        Object.entries(deptMap).forEach(([deptKey, deptRows]) => {
+            const deptCode = deptRows[0]?.dept || 'NO';
+            const deptName = deptRows[0]?.deptName || 'DEPT';
+
+            const wbDept = XLSX.utils.book_new();
+
+            // 1. ALL DATA (dept sahaja, grouped by brand + brand totals + dept total)
+            const dataRows = buildDeptRows(deptRows, false);
+            const wsData = XLSX.utils.json_to_sheet(dataRows, { header: getHeaders(isRA4A) });
+            applyStyles(wsData, isRA4A);
+            XLSX.utils.book_append_sheet(wbDept, wsData, 'ALL DATA');
+
+            // 2. ONE SHEET PER BRAND (dalam dept ni sahaja)
+            const brands = [...new Set(deptRows.map(r => r.brand).filter(b => b))];
+
+            brands.forEach(brand => {
+                const brandProducts = deptRows.filter(r => r.brand === brand);
+                if (!brandProducts.length) return;
+
+                const rows = [];
+                let rowCounter = 0;
+
+                rows.push({
+                    '#': '',
+                    'Dept': '',
+                    'Dept Name': '',
+                    'Brand': '═══ ' + brand + ' ═══',
+                    'SKU': '',
+                    'Description': '',
+                    'Type': ''
+                });
+
+                brandProducts.forEach(r => {
+                    rows.push(formatRow(r, isRA4A, ++rowCounter));
+                });
+
+                let brandTotal = filtered.find(r =>
+                    r.isTotal && r.subType === 'Brand' && r.name === brand
+                );
+                if (!brandTotal) {
+                    const c = calculateBrandTotal(deptRows, brand, isRA4A);
+                    brandTotal = {
+                        isTotal: true, subType: 'Brand', name: brand, ...c,
+                        dept: deptCode, deptName: deptName, brand: brand
+                    };
+                }
+                rows.push(formatRow(brandTotal, isRA4A, ++rowCounter));
+
+                const ws = XLSX.utils.json_to_sheet(rows, { header: getHeaders(isRA4A) });
+                applyStyles(ws, isRA4A);
+                XLSX.utils.book_append_sheet(wbDept, ws, safeSheetName(brand));
+            });
+
+            // 3. VARIANCE (dept sahaja, grouped by brand, brand variance subtotals + dept variance total)
+            const varDeptRows = buildVarianceRowsForDept(deptRows, deptCode, deptName);
+            if (varDeptRows && varDeptRows.length) {
+                const wsVarDept = XLSX.utils.json_to_sheet(varDeptRows, { header: getHeaders(isRA4A) });
+                applyStyles(wsVarDept, isRA4A);
+                XLSX.utils.book_append_sheet(wbDept, wsVarDept, 'VARIANCE');
+            }
+
+            const deptFileName = `${baseName}_DEPT${safeFileName(deptCode)}_${today}.xlsx`;
+            XLSX.writeFile(wbDept, deptFileName);
+            deptFilesCreated.push(deptFileName);
+        });
+
+        showStatus(
+            `✅ Export berjaya: 1 MASTER + ${deptFilesCreated.length} fail dept dijana`,
+            'success'
+        );
+
+    } catch(err) {
+        showStatus('❌ Export error: ' + err.message, 'error');
+        console.error(err);
+    }
+}
 
         // ============================================================
         // ===== FILTER CHANGE =====
