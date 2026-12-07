@@ -1639,7 +1639,7 @@
 
         // ============================================================
         // ===== FAIL 2..N: SATU FAIL PER DEPT =======================
-        // ===== Setiap fail: ALL DATA + 1 sheet per brand ============
+        // ===== Setiap fail: ALL DATA + 1 sheet per brand + VARIANCE =
         // ============================================================
         const deptFilesCreated = [];
         Object.entries(deptMap).forEach(([deptKey, deptRows]) => {
@@ -1664,7 +1664,6 @@
                 const rows = [];
                 let rowCounter = 0;
 
-                // Brand header row
                 rows.push({
                     '#': '',
                     'Dept': '',
@@ -1675,25 +1674,18 @@
                     'Type': ''
                 });
 
-                // Products
                 brandProducts.forEach(r => {
                     rows.push(formatRow(r, isRA4A, ++rowCounter));
                 });
 
-                // Brand total (guna total sedia ada, atau kira)
                 let brandTotal = filtered.find(r =>
                     r.isTotal && r.subType === 'Brand' && r.name === brand
                 );
                 if (!brandTotal) {
                     const c = calculateBrandTotal(deptRows, brand, isRA4A);
                     brandTotal = {
-                        isTotal: true,
-                        subType: 'Brand',
-                        name: brand,
-                        ...c,
-                        dept: deptCode,
-                        deptName: deptName,
-                        brand: brand
+                        isTotal: true, subType: 'Brand', name: brand, ...c,
+                        dept: deptCode, deptName: deptName, brand: brand
                     };
                 }
                 rows.push(formatRow(brandTotal, isRA4A, ++rowCounter));
@@ -1702,6 +1694,14 @@
                 applyStyles(ws, isRA4A);
                 XLSX.utils.book_append_sheet(wbDept, ws, safeSheetName(brand));
             });
+
+            // 3. VARIANCE (dept sahaja, grouped by brand, brand variance subtotals + dept variance total)
+            const varDeptRows = buildVarianceRowsForDept(deptRows, deptCode, deptName);
+            if (varDeptRows && varDeptRows.length) {
+                const wsVarDept = XLSX.utils.json_to_sheet(varDeptRows, { header: getHeaders(isRA4A) });
+                applyStyles(wsVarDept, isRA4A);
+                XLSX.utils.book_append_sheet(wbDept, wsVarDept, 'VARIANCE');
+            }
 
             const deptFileName = `${baseName}_DEPT${safeFileName(deptCode)}_${today}.xlsx`;
             XLSX.writeFile(wbDept, deptFileName);
