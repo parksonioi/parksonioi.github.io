@@ -741,50 +741,86 @@ function generateSingleSheetExcel(data){
   var allDepts=(data&&data.allDepts)||[];
   var tyFull=(data&&data.tyFull)||"Unknown";
 
-  // Build flat list: DEPT CODE | DEPT NAME | BRAND
-  // - TY only (salesTY > 0)
-  // - sorted by dept code (numeric), then brand name A-Z (case-insensitive)
+  // Build flat list: DEPT CODE | DEPT NAME | BRAND  (TY only, sorted dept→brand A-Z)
   var aoa=[['DEPT CODE','DEPT NAME','BRAND']];
   var sortedDepts=allDepts.slice().sort(function(a,b){
     return parseInt(a.code)-parseInt(b.code);
   });
 
+  // track row ranges per dept for boxing
+  var deptBlocks=[]; // {startRow, endRow} (0-based, excluding header row 0)
+
   for(var i=0;i<sortedDepts.length;i++){
     var d=sortedDepts[i];
     var brands=(d.brands||[])
-      .filter(function(b){ return Number(b.salesTY) > 0; })          // TY only
+      .filter(function(b){ return Number(b.salesTY) > 0; })
       .map(function(b){ return b.name; })
       .sort(function(a,b){ return (a||'').localeCompare(b||'',undefined,{sensitivity:'base'}); });
 
+    if(brands.length===0) continue;
+
+    var startRow=aoa.length; // next row index
     for(var j=0;j<brands.length;j++){
       aoa.push([d.code,d.name,brands[j]]);
     }
+    deptBlocks.push({startRow:startRow, endRow:aoa.length-1});
   }
 
-  // If nothing matched, still emit header so the file opens cleanly
   if(aoa.length===1){
     console.warn("generateSingleSheetExcel: no TY brands found.");
   }
 
   var ws=XLSX.utils.aoa_to_sheet(aoa);
-  ws['!cols']=[{wch:12},{wch:32},{wch:48}];
+  ws['!cols']=[{wch:14},{wch:32},{wch:48}];
 
   // AutoFilter over full range
   var range=XLSX.utils.decode_range(ws['!ref']);
   ws['!autofilter']={ref:XLSX.utils.encode_range(range)};
 
-  // Bold header
+  // Bold header row
   for(var c=0;c<3;c++){
     var ref=XLSX.utils.encode_cell({r:0,c:c});
     if(ws[ref]) ws[ref].s={font:{bold:true}};
   }
 
-  // Single-sheet workbook
+  // Styles for each dept block:
+  // - top row of each dept = bold (dept code + name cells)
+  // - all cells in block get thin borders (box per dept)
+  var thin={style:"thin",color:{rgb:"6B1E2E"}};
+  var borderAll={top:thin,bottom:thin,left:thin,right:thin};
+  var med={style:"medium",color:{rgb:"6B1E2E"}};
+
+  for(var k=0;k<deptBlocks.length;k++){
+    var blk=deptBlocks[k];
+    var isFirst=k===0;
+
+    for(var r=blk.startRow;r<=blk.endRow;r++){
+      for(var c=0;c<3;c++){
+        var cellRef=XLSX.utils.encode_cell({r:r,c:c});
+        if(!ws[cellRef]) ws[cellRef]={t:'s',v:''}; // ensure cell exists
+        var cellStyle=ws[cellRef].s||{};
+
+        // borders: thin all sides; thicker top on first row of block (to box the group)
+        var bd={top:thin,bottom:thin,left:thin,right:thin};
+        if(r===blk.startRow) bd.top=med;
+        if(r===blk.endRow)   bd.bottom=med;
+
+        cellStyle.border=bd;
+
+        // bold dept code + name on the first row of each dept
+        if(r===blk.startRow && (c===0||c===1)){
+          cellStyle.font={bold:true,color:{rgb:"6B1E2E"}};
+        }
+
+        ws[cellRef].s=cellStyle;
+      }
+    }
+  }
+
   var wb=XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb,ws,'Brand List');
 
-  // Download
-  var out=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+  var out=XLSX.write(wb,{bookType:'xlsx',type:'array',cellStyles:true});
   var blob=new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
   var url=URL.createObjectURL(blob);
   var a=document.createElement('a');
