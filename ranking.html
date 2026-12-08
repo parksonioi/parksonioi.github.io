@@ -724,7 +724,64 @@ input[type="text"]::placeholder{color:var(--text-muted)}
     a.href=url;a.download='ISR_Report_'+tyFull.replace(/\s/g,'_')+'.xlsx';document.body.appendChild(a);a.click();
     setTimeout(function(){document.body.removeChild(a);URL.revokeObjectURL(url)},200);
   }
+function generateSingleSheetExcel(data){
+  var allDepts=(data&&data.allDepts)||[];
+  var tyFull=(data&&data.tyFull)||"Unknown";
 
+  // Build flat list: DEPT CODE | DEPT NAME | BRAND
+  // - TY only (salesTY > 0)
+  // - sorted by dept code (numeric), then brand name A-Z (case-insensitive)
+  var aoa=[['DEPT CODE','DEPT NAME','BRAND']];
+  var sortedDepts=allDepts.slice().sort(function(a,b){
+    return parseInt(a.code)-parseInt(b.code);
+  });
+
+  for(var i=0;i<sortedDepts.length;i++){
+    var d=sortedDepts[i];
+    var brands=(d.brands||[])
+      .filter(function(b){ return Number(b.salesTY) > 0; })          // TY only
+      .map(function(b){ return b.name; })
+      .sort(function(a,b){ return (a||'').localeCompare(b||'',undefined,{sensitivity:'base'}); });
+
+    for(var j=0;j<brands.length;j++){
+      aoa.push([d.code,d.name,brands[j]]);
+    }
+  }
+
+  // If nothing matched, still emit header so the file opens cleanly
+  if(aoa.length===1){
+    console.warn("generateSingleSheetExcel: no TY brands found.");
+  }
+
+  var ws=XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols']=[{wch:12},{wch:32},{wch:48}];
+
+  // AutoFilter over full range
+  var range=XLSX.utils.decode_range(ws['!ref']);
+  ws['!autofilter']={ref:XLSX.utils.encode_range(range)};
+
+  // Bold header
+  for(var c=0;c<3;c++){
+    var ref=XLSX.utils.encode_cell({r:0,c:c});
+    if(ws[ref]) ws[ref].s={font:{bold:true}};
+  }
+
+  // Single-sheet workbook
+  var wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'Brand List');
+
+  // Download
+  var out=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+  var blob=new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a');
+  a.href=url;
+  a.download='Brand_List_TY_'+String(tyFull).replace(/\s/g,'_')+'.xlsx';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){ document.body.removeChild(a); URL.revokeObjectURL(url); },200);
+}
+  
   function generateGroupExcel(data){
     if(!data||!data.groups||Object.keys(data.groups).length===0){generateMultiSheetExcel(data);return}
     let allDepts=data.allDepts||[],tyFull=data.tyFull||"Unknown",storeLine=data.storeLine||"STORE      :  G 127 PARKSON IOI CITY MALL",months=data.months||{ly:"JAN'24",ty:"JAN'25"},groups=data.groups||{};
