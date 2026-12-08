@@ -153,6 +153,7 @@ input[type="text"]::placeholder{color:var(--text-muted)}
     <div class="modal-options">
       <label><input type="checkbox" id="optTxt" checked><span class="option-icon">📄</span><div><div>TXT Files</div><div class="option-desc">Complete set: Dept, Compile, Ranking, Failed, Summary</div></div></label>
       <label><input type="checkbox" id="optExcel" checked><span class="option-icon">📊</span><div><div>Excel (Multi-Sheet)</div><div class="option-desc">3 Sheets: All Data + By Dept + Ranking</div></div></label>
+      <label><input type="checkbox" id="optBrandList" checked><span class="option-icon">📋</span><div><div>Brand List (Single Sheet)</div><div class="option-desc">DEPT CODE | DEPT NAME | BRAND — TY only, sorted A–Z</div></div></label>
       <label style="opacity:.5;cursor:not-allowed;"><input type="checkbox" id="optPDF" disabled><span class="option-icon">📕</span><div><div>PDF Report</div><div class="option-desc" style="color:var(--burgundy);">🚀 Coming Soon</div></div></label>
     </div>
     <div id="groupInfoModal"><span class="label">📊 Group Mode:</span> <span id="groupModalInfo">-</span></div>
@@ -611,35 +612,47 @@ input[type="text"]::placeholder{color:var(--text-muted)}
       if(gc)gc.style.display='block';
     }else if(gc)gc.style.display='none';
     modal.classList.add("active");
-    let oT=document.getElementById("optTxt"),oE=document.getElementById("optExcel");
-    if(oT)oT.checked=true;if(oE)oE.checked=true;
+    let oT=document.getElementById("optTxt"),oE=document.getElementById("optExcel"),oB=document.getElementById("optBrandList");
+if(oT)oT.checked=true;if(oE)oE.checked=true;if(oB)oB.checked=true;
   }
   function closeModal(){let m=document.getElementById("downloadModal");if(m)m.classList.remove("active")}
   function confirmDownload(){
-    let oT=document.getElementById("optTxt"),oE=document.getElementById("optExcel"),sd=document.getElementById("status");
-    if(!oT||!oE){if(sd)sd.innerHTML="◆ ERROR: Modal elements not found.";return}
-    let wt=oT.checked,we=oE.checked;
-    if(!processedData){if(sd)sd.innerHTML="◆ ERROR: No data to download.";closeModal();return}
-    if(!wt&&!we){if(sd)sd.innerHTML="◆ Please select at least one format.";return}
-    closeModal();
-    if(sd)sd.innerHTML="📥 Starting download...";
-    let dc=0,total=0;if(wt)total++;if(we)total++;
-    function checkDone(){if(dc>=total&&sd)sd.innerHTML='✅ <span class="success">ALL DONE!</span> All selected formats downloaded.'}
-    if(wt&&processedData.allFiles&&processedData.allFiles.length>0){
-      if(sd)sd.innerHTML="📥 Downloading "+processedData.allFiles.length+" TXT files...";
-      downloadAllFiles(processedData.allFiles,sd,function(){dc++;checkDone()});
-    }else{dc++;checkDone()}
-    if(we){
-      if(sd)sd.innerHTML="📊 Generating Excel...";
-      setTimeout(function(){
-        try{
-          if(processedData.isGroupMode)generateGroupExcel(processedData);
-          else generateMultiSheetExcel(processedData);
-          dc++;checkDone();
-        }catch(err){console.error("Excel Error:",err);if(sd)sd.innerHTML="◆ Excel Error: "+err.message;dc++;checkDone()}
-      },300);
-    }else{dc++;checkDone()}
-  }
+  let oT=document.getElementById("optTxt"),
+      oE=document.getElementById("optExcel"),
+      oB=document.getElementById("optBrandList"),
+      sd=document.getElementById("status");
+  if(!oT||!oE){if(sd)sd.innerHTML="◆ ERROR: Modal elements not found.";return}
+  let wt=oT.checked,we=oE.checked,wb=oB?oB.checked:false;
+  if(!processedData){if(sd)sd.innerHTML="◆ ERROR: No data to download.";closeModal();return}
+  if(!wt&&!we&&!wb){if(sd)sd.innerHTML="◆ Please select at least one format.";return}
+  closeModal();
+  if(sd)sd.innerHTML="📥 Starting download...";
+  let dc=0,total=0;if(wt)total++;if(we)total++;if(wb)total++;
+  function checkDone(){if(dc>=total&&sd)sd.innerHTML='✅ <span class="success">ALL DONE!</span> All selected formats downloaded.'}
+  if(wt&&processedData.allFiles&&processedData.allFiles.length>0){
+    if(sd)sd.innerHTML="📥 Downloading "+processedData.allFiles.length+" TXT files...";
+    downloadAllFiles(processedData.allFiles,sd,function(){dc++;checkDone()});
+  }else{dc++;checkDone()}
+  if(we){
+    if(sd)sd.innerHTML="📊 Generating Excel...";
+    setTimeout(function(){
+      try{
+        if(processedData.isGroupMode)generateGroupExcel(processedData);
+        else generateMultiSheetExcel(processedData);
+        dc++;checkDone();
+      }catch(err){console.error("Excel Error:",err);if(sd)sd.innerHTML="◆ Excel Error: "+err.message;dc++;checkDone()}
+    },300);
+  }else{dc++;checkDone()}
+  if(wb){
+    if(sd)sd.innerHTML="📋 Generating Brand List (TY)...";
+    setTimeout(function(){
+      try{
+        generateSingleSheetExcel(processedData);
+        dc++;checkDone();
+      }catch(err){console.error("BrandList Error:",err);if(sd)sd.innerHTML="◆ BrandList Error: "+err.message;dc++;checkDone()}
+    },600);
+  }else{dc++;checkDone()}
+}
   function downloadAllFiles(files,statusDiv,callback){
     if(!files||files.length===0){if(statusDiv)statusDiv.innerHTML="◇ No TXT files to download.";if(callback)callback();return}
     let idx=0,total=files.length;
