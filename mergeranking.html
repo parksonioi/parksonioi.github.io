@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brand List Merger & Movement Analyzer</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<style>
+:root{--wine:#6f1838;--gold:#c8a45d;--ink:#29252a;--muted:#77717a;--bg:#f6f3f4;--line:#e7dfe3;--green:#16834a;--red:#c43b45}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Inter,Arial,sans-serif;color:var(--ink)}
+header{background:linear-gradient(120deg,#54132d,#84284a);color:#fff;padding:26px 18px}
+.wrap{max-width:1100px;margin:auto}h1{font-size:clamp(22px,4vw,32px);margin:0 0 7px}header p{margin:0;color:#f4dfe7}
+main{max-width:1100px;margin:22px auto;padding:0 14px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px;box-shadow:0 5px 18px #30101b0a}
+h2{font-size:18px;margin:0 0 12px;color:var(--wine)}
+.drop{border:2px dashed #c9a7b4;border-radius:13px;padding:26px;text-align:center;background:#fcf9fa}
+input[type=file]{max-width:100%;margin:12px 0}
+button{border:0;border-radius:10px;background:var(--wine);color:#fff;padding:12px 18px;font-weight:700;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:#eee8eb;color:var(--wine)}
+.note{font-size:13px;color:var(--muted);line-height:1.55}
+#status{margin-top:12px;font-size:14px;white-space:pre-line}
+.filelist{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-top:12px}
+.file{padding:9px 11px;border:1px solid var(--line);border-radius:9px;font-size:13px;display:flex;justify-content:space-between;gap:8px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+.metric{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fff}
+.metric small{display:block;color:var(--muted);font-weight:700;font-size:11px;letter-spacing:.05em}
+.metric strong{font-size:27px;display:block;margin-top:5px}
+.green{color:var(--green)}.red{color:var(--red)}.wine{color:var(--wine)}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left}th{background:#f8f1f4;color:var(--wine)}
+.tablewrap{overflow:auto}.hidden{display:none}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 15px 30px}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Brand List · Merge & Movement Analyzer</h1><p>Gabungkan fail bulanan dan analisis Brand IN, Brand OUT & No Change.</p></div></header>
+<main>
+<section class="panel">
+<h2>1. Upload Excel bulanan</h2>
+<div class="drop">
+<strong>Pilih semua fail Excel Brand List</strong><br>
+<input id="files" type="file" accept=".xlsx,.xls" multiple>
+<div class="note">Boleh pilih Jan hingga Dis sekali gus. Sistem membaca kolum DEPT CODE, DEPT NAME dan BRAND. Fail asal tidak diubah.</div>
+</div>
+<div id="filelist" class="filelist"></div>
+<div style="margin-top:15px;display:flex;gap:9px;flex-wrap:wrap">
+<button id="analyze" disabled>Analyze Brand Movement</button>
+<button id="export" class="secondary" disabled>Download Merged Workbook (.xlsx)</button>
+</div>
+<div id="status" class="note"></div>
+</section>
+<section id="results" class="panel hidden">
+<h2>2. Yearly overview</h2>
+<div id="yearcards" class="cards"></div>
+<div class="tablewrap" style="margin-top:15px"><table id="yearTable"></table></div>
+</section>
+<section id="monthResults" class="panel hidden">
+<h2>3. Monthly comparison</h2>
+<div id="monthPanels"></div>
+</section>
+</main>
+<footer>Brand List Merger · Local browser processing · ExcelJS/SheetJS</footer>
+<script>
+const $=id=>document.getElementById(id);
+let months=[];
+const monthMap={january:1,jan:1,february:2,feb:2,march:3,mar:3,april:4,apr:4,may:5,june:6,jun:6,july:7,jul:7,august:8,aug:8,september:9,sep:9,october:10,oct:10,november:11,nov:11,december:12,dec:12};
+function monthFromText(text){
+ const s=text.toLowerCase();
+ for(const [name,n] of Object.entries(monthMap)) if(new RegExp('(^|[^a-z])'+name+'([^a-z]|$)').test(s)) return n;
+ return 0;
+}
+function yearFromText(text){const m=text.match(/20\d{2}/);return m?Number(m[0]):2026}
+function clean(v){return String(v??'').trim().replace(/\s+/g,' ')}
+function key(r){return [clean(r.code).toUpperCase(),clean(r.dept).toUpperCase(),clean(r.brand).toUpperCase()].join('|')}
+function findDataSheet(wb){
+ let best=null;
+ for(const name of wb.SheetNames){
+  const ws=wb.Sheets[name], rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+  for(let i=0;i<Math.min(rows.length,15);i++){
+   const h=rows[i].slice(0,3).map(x=>clean(x).toUpperCase());
+   if(h[0]==='DEPT CODE'&&h[1]==='DEPT NAME'&&h[2]==='BRAND'){
+    const data=rows.slice(i+1).map(r=>({code:clean(r[0]),dept:clean(r[1]),brand:clean(r[2])})).filter(r=>r.code&&r.dept&&r.brand);
+    if(!best||data.length>best.data.length)best={name, data};
+   }
+  }
+ }
+ return best;
+}
+function compare(curr,prev){
+ const p=new Map((prev||[]).map(r=>[key(r),r]));
+ const c=new Map(curr.map(r=>[key(r),r]));
+ const ins=curr.filter(r=>!p.has(key(r)));
+ const outs=(prev||[]).filter(r=>!c.has(key(r)));
+ const same=curr.filter(r=>p.has(key(r)));
+ return {ins,outs,same};
+}
+function sortRows(a){return [...a].sort((x,y)=>x.code.localeCompare(y.code,undefined,{numeric:true})||x.brand.localeCompare(y.brand))}
+$('files').addEventListener('change',()=>{
+ const fs=[...$('files').files];
+ $('filelist').innerHTML=fs.map(f=>`<div class="file"><span>${f.name}</span><b>${(f.size/1024).toFixed(0)} KB</b></div>`).join('');
+ $('analyze').disabled=!fs.length;$('export').disabled=true;
+ $('status').textContent=fs.length?`${fs.length} fail dipilih. Klik Analyze Brand Movement.`:'';
+});
+$('analyze').addEventListener('click',async()=>{
+ $('analyze').disabled=true;$('status').textContent='Sedang membaca fail Excel...';
+ try{
+  const parsed=[];
+  for(const file of [...$('files').files]){
+   const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});
+   const found=findDataSheet(wb);
+   if(!found||!found.data.length){parsed.push({file:file.name,skip:true,reason:'Tiada rekod data A:C'});continue}
+   const label=file.name+' '+found.name;
+   const month=monthFromText(label),year=yearFromText(label);
+   if(!month) {parsed.push({file:file.name,skip:true,reason:'Nama bulan tidak dapat dikenal pasti'});continue}
+   parsed.push({file:file.name,year,month,label:`${String(month).padStart(2,'0')}-${year}`,data:found.data,sheet:found.name});
+  }
+  const valid=parsed.filter(x=>!x.skip);
+  const unique=new Map();
+  valid.forEach(x=>unique.set(`${x.year}-${x.month}`,x));
+  months=[...unique.values()].sort((a,b)=>a.year-b.year||a.month-b.month);
+  if(!months.length)throw new Error('Tiada fail yang mempunyai data brand dan bulan yang boleh dikenal pasti.');
+  months.forEach((m,i)=>{m.prev=i?months[i-1]:null;m.movement=compare(m.data,m.prev?.data||[]);});
+  render();
+  $('export').disabled=false;
+  $('status').textContent=`Selesai: ${months.length} bulan berjaya diproses.`+(parsed.filter(x=>x.skip).length?'\nFail diabaikan: '+parsed.filter(x=>x.skip).map(x=>x.file+' ('+x.reason+')').join('; '):'');
+ }catch(e){$('status').textContent='Ralat: '+e.message}
+ finally{$('analyze').disabled=false}
+});
+function render(){
+ $('results').classList.remove('hidden');$('monthResults').classList.remove('hidden');
+ const totalIn=months.reduce((s,m)=>s+m.movement.ins.length,0),totalOut=months.reduce((s,m)=>s+m.movement.outs.length,0);
+ $('yearcards').innerHTML=`<div class="metric"><small>BULAN DIPROSES</small><strong>${months.length}</strong></div><div class="metric"><small>JUMLAH BRAND IN</small><strong class="green">${totalIn}</strong></div><div class="metric"><small>JUMLAH BRAND OUT</small><strong class="red">${totalOut}</strong></div><div class="metric"><small>REKOD BRAND BULAN TERAKHIR</small><strong>${months.at(-1).data.length}</strong></div>`;
+ $('yearTable').innerHTML='<tr><th>MONTH</th><th>TOTAL BRAND</th><th>BRAND IN</th><th>BRAND OUT</th><th>NO CHANGE</th></tr>'+months.map(m=>`<tr><td>${monthName(m.month)} ${m.year}</td><td>${m.data.length}</td><td class="green">${m.prev?m.movement.ins.length:'—'}</td><td class="red">${m.prev?m.movement.outs.length:'—'}</td><td>${m.prev?m.movement.same.length:'Baseline'}</td></tr>`).join('');
+ $('monthPanels').innerHTML=months.map(m=>{
+  const prev=m.prev?monthName(m.prev.month)+' '+m.prev.year:'Baseline (tiada bulan sebelumnya)';
+  return `<div style="padding:15px 0;border-bottom:1px solid var(--line)"><h3 style="margin:0 0 4px;color:var(--wine)">${monthName(m.month)} ${m.year}</h3><div class="note">Perbandingan: ${prev}</div><div class="cards" style="margin-top:10px"><div class="metric"><small>TOTAL BRAND</small><strong>${m.data.length}</strong></div><div class="metric"><small>BRAND IN</small><strong class="green">${m.prev?m.movement.ins.length:'—'}</strong></div><div class="metric"><small>BRAND OUT</small><strong class="red">${m.prev?m.movement.outs.length:'—'}</strong></div><div class="metric"><small>NO CHANGE</small><strong>${m.prev?m.movement.same.length:'—'}</strong></div></div></div>`;
+ }).join('');
+}
+function monthName(n){return ['','January','February','March','April','May','June','July','August','September','October','November','December'][n]}
+function excelRows(rows){return sortRows(rows).map(r=>[r.code,r.dept,r.brand])}
+function addTitle(ws,cell,text){ws[cell]={t:'s',v:text,s:{font:{bold:true,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'701B3A'}},alignment:{horizontal:'left'}}}}
+$('export').addEventListener('click',()=>{
+ const wb=XLSX.utils.book_new();
+ const headerStyle={font:{bold:true,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'701B3A'}},alignment:{horizontal:'center'}};
+ const greenStyle={font:{color:{rgb:'16834A'}}},redStyle={font:{color:{rgb:'C43B45'}}};
+ months.forEach(m=>{
+  const aoa=[['DEPT CODE','DEPT NAME','BRAND',null,'BRAND MOVEMENT SUMMARY'],['','','','',`Comparison: ${m.prev?monthName(m.prev.month)+' '+m.prev.year:'Baseline'}`],...excelRows(m.data).map(r=>[...r])];
+  const ws=XLSX.utils.aoa_to_sheet(aoa);
+  const start=aoa.length+2;
+  const mov=m.movement;
+  const summary=[['MOVEMENT TYPE','DEPT CODE','DEPT NAME','BRAND'],['BRAND IN','','',''],...excelRows(mov.ins),[],['BRAND OUT','','',''],...excelRows(mov.outs),[],['NO CHANGE','','',''],...excelRows(mov.same)];
+  XLSX.utils.sheet_add_aoa(ws,summary,{origin:'E1'});
+  ws['E1'].s=headerStyle;ws['E2'].s=greenStyle;ws['E'+(3+mov.ins.length)].s=redStyle;
+  ['A1','B1','C1'].forEach(c=>ws[c].s=headerStyle);
+  ws['!cols']=[{wch:13},{wch:28},{wch:38},{wch:3},{wch:20},{wch:13},{wch:28},{wch:38}];
+  ws['!freeze']={xSplit:0,ySplit:1};
+  XLSX.utils.book_append_sheet(wb,ws,`${monthName(m.month).slice(0,3)} ${m.year}`.slice(0,31));
+ });
+ const yr=[['YEARLY BRAND MOVEMENT SUMMARY'],[],['MONTH','TOTAL BRAND','BRAND IN','BRAND OUT','NO CHANGE']];
+ months.forEach(m=>yr.push([monthName(m.month)+' '+m.year,m.data.length,m.prev?m.movement.ins.length:'-',m.prev?m.movement.outs.length:'-',m.prev?m.movement.same.length:'Baseline']));
+ const ys=XLSX.utils.aoa_to_sheet(yr);ys['!cols']=[{wch:24},{wch:16},{wch:16},{wch:16},{wch:16}];
+ ['A1','A3','B3','C3','D3','E3'].forEach(c=>{if(ys[c])ys[c].s=headerStyle});
+ XLSX.utils.book_append_sheet(wb,ys,'YEARLY SUMMARY');
+ XLSX.writeFile(wb,'Brand_List_Merged_Movement_Summary.xlsx');
+});
+</script>
+</body></html>
