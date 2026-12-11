@@ -817,24 +817,42 @@ function generateSingleSheetExcel(data){
     }
   }
 
-  var wb=XLSX.utils.book_new();
-  var sheetName = 'Brand List ' + 
-  new Date(tyFull).toLocaleDateString('en-US', {
-    month: 'short',
-    year: 'numeric'
+  
+  var wb = XLSX.utils.book_new();
+
+  // Auto sheet name based on tyFull
+  // Example: Brand List November 2026
+  var sheetName = 'Brand List ' + String(tyFull).trim();
+
+  XLSX.utils.book_append_sheet(wb, ws, sheetName);
+
+  // Generate Excel file
+  var out = XLSX.write(wb, {
+    bookType: 'xlsx',
+    type: 'array',
+    cellStyles: true
   });
 
-XLSX.utils.book_append_sheet(wb,ws,sheetName);
-  var out=XLSX.write(wb,{bookType:'xlsx',type:'array',cellStyles:true});
-  var blob=new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
-  var url=URL.createObjectURL(blob);
-  var a=document.createElement('a');
-  a.href=url;
-  a.download='Brand_List_TY_'+String(tyFull).replace(/\s/g,'_')+'.xlsx';
+  var blob = new Blob([out], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  });
+
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+
+  a.href = url;
+  a.download = 'Brand_List_TY_' +
+    String(tyFull).trim().replace(/\s+/g, '_') + '.xlsx';
+
   document.body.appendChild(a);
   a.click();
-  setTimeout(function(){ document.body.removeChild(a); URL.revokeObjectURL(url); },200);
+
+  setTimeout(function() {
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }, 200);
 }
+
   
   function generateGroupExcel(data){
     if(!data||!data.groups||Object.keys(data.groups).length===0){generateMultiSheetExcel(data);return}
