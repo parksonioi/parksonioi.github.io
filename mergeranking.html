@@ -43,7 +43,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 15px 30p
 </div>
 <div id="filelist" class="filelist"></div>
 <div style="margin-top:15px;display:flex;gap:9px;flex-wrap:wrap">
-<button id="analyze" disabled>Analyze Brand Movement</button>
+<button id="analyze" disabled>MERGE EXCEL & DOWNLOAD</button>
 <button id="export" class="secondary" disabled>Download Merged Workbook (.xlsx)</button>
 </div>
 <div id="status" class="note"></div>
@@ -122,6 +122,8 @@ $('analyze').addEventListener('click',async()=>{
   render();
   $('export').disabled=false;
   $('status').textContent=`Selesai: ${months.length} bulan berjaya diproses.`+(parsed.filter(x=>x.skip).length?'\nFail diabaikan: '+parsed.filter(x=>x.skip).map(x=>x.file+' ('+x.reason+')').join('; '):'');
+  $('status').textContent += '\nWorkbook sedang dijana untuk dimuat turun...';
+  $('export').click();
  }catch(e){$('status').textContent='Ralat: '+e.message}
  finally{$('analyze').disabled=false}
 });
