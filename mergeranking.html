@@ -44,7 +44,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 15px 30p
 <div id="filelist" class="filelist"></div>
 <div style="margin-top:15px;display:flex;gap:9px;flex-wrap:wrap">
 <button id="analyze" disabled>MERGE EXCEL & DOWNLOAD</button>
-<button id="export" class="secondary" disabled>Download Merged Workbook (.xlsx)</button>
+
 </div>
 <div id="status" class="note"></div>
 </section>
@@ -97,8 +97,8 @@ function sortRows(a){return [...a].sort((x,y)=>x.code.localeCompare(y.code,undef
 $('files').addEventListener('change',()=>{
  const fs=[...$('files').files];
  $('filelist').innerHTML=fs.map(f=>`<div class="file"><span>${f.name}</span><b>${(f.size/1024).toFixed(0)} KB</b></div>`).join('');
- $('analyze').disabled=!fs.length;$('export').disabled=true;
- $('status').textContent=fs.length?`${fs.length} fail dipilih. Klik Analyze Brand Movement.`:'';
+ $('analyze').disabled=!fs.length;
+ $('status').textContent=fs.length?`${fs.length} fail dipilih. Tekan MERGE EXCEL & DOWNLOAD.`:'';
 });
 $('analyze').addEventListener('click',async()=>{
  $('analyze').disabled=true;$('status').textContent='Sedang membaca fail Excel...';
@@ -120,10 +120,9 @@ $('analyze').addEventListener('click',async()=>{
   if(!months.length)throw new Error('Tiada fail yang mempunyai data brand dan bulan yang boleh dikenal pasti.');
   months.forEach((m,i)=>{m.prev=i?months[i-1]:null;m.movement=compare(m.data,m.prev?.data||[]);});
   render();
-  $('export').disabled=false;
   $('status').textContent=`Selesai: ${months.length} bulan berjaya diproses.`+(parsed.filter(x=>x.skip).length?'\nFail diabaikan: '+parsed.filter(x=>x.skip).map(x=>x.file+' ('+x.reason+')').join('; '):'');
   $('status').textContent += '\nWorkbook sedang dijana untuk dimuat turun...';
-  $('export').click();
+  downloadWorkbook();
  }catch(e){$('status').textContent='Ralat: '+e.message}
  finally{$('analyze').disabled=false}
 });
@@ -140,7 +139,7 @@ function render(){
 function monthName(n){return ['','January','February','March','April','May','June','July','August','September','October','November','December'][n]}
 function excelRows(rows){return sortRows(rows).map(r=>[r.code,r.dept,r.brand])}
 function addTitle(ws,cell,text){ws[cell]={t:'s',v:text,s:{font:{bold:true,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'701B3A'}},alignment:{horizontal:'left'}}}}
-$('export').addEventListener('click',()=>{
+function downloadWorkbook(){
  const wb=XLSX.utils.book_new();
  const headerStyle={font:{bold:true,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'701B3A'}},alignment:{horizontal:'center'}};
  const greenStyle={font:{color:{rgb:'16834A'}}},redStyle={font:{color:{rgb:'C43B45'}}};
@@ -162,7 +161,18 @@ $('export').addEventListener('click',()=>{
  const ys=XLSX.utils.aoa_to_sheet(yr);ys['!cols']=[{wch:24},{wch:16},{wch:16},{wch:16},{wch:16}];
  ['A1','A3','B3','C3','D3','E3'].forEach(c=>{if(ys[c])ys[c].s=headerStyle});
  XLSX.utils.book_append_sheet(wb,ys,'YEARLY SUMMARY');
- XLSX.writeFile(wb,'Brand_List_Merged_Movement_Summary.xlsx');
-});
+ const output=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+ const blob=new Blob([output],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+ const url=URL.createObjectURL(blob);
+ const link=document.createElement('a');
+ link.href=url;
+ link.download='Brand_List_Merged_Movement_Summary.xlsx';
+ link.style.display='none';
+ document.body.appendChild(link);
+ link.click();
+ link.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1500);
+ $('status').textContent += '\nDownload dimulakan. Semak folder Downloads pada device anda.';
+}
 </script>
 </body></html>
