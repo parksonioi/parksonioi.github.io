@@ -818,8 +818,13 @@ function generateSingleSheetExcel(data){
   }
 
   var wb=XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb,ws,'Brand List');
+  var sheetName = 'Brand List ' + 
+  new Date(tyFull).toLocaleDateString('en-US', {
+    month: 'short',
+    year: 'numeric'
+  });
 
+XLSX.utils.book_append_sheet(wb,ws,sheetName);
   var out=XLSX.write(wb,{bookType:'xlsx',type:'array',cellStyles:true});
   var blob=new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
   var url=URL.createObjectURL(blob);
