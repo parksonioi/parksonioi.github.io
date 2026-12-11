@@ -822,7 +822,12 @@ function generateSingleSheetExcel(data){
 
   // Auto sheet name based on tyFull
   // Example: Brand List November 2026
-  var sheetName = 'Brand List ' + String(tyFull).trim();
+  var shortMonth = String(tyFull).trim().replace(
+  /January|February|March|April|May|June|July|August|September|October|November|December/i,
+  function(m) { return m.substring(0, 3); }
+);
+
+var sheetName = 'Brand List ' + shortMonth;
 
   XLSX.utils.book_append_sheet(wb, ws, sheetName);
 
