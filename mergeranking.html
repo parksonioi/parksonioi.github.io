@@ -32,7 +32,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 15px 30p
 </style>
 </head>
 <body>
-<header><div class="wrap"><h1>Brand List · Merge & Movement Analyzer</h1><p>Gabungkan fail bulanan dan analisis Brand IN, Brand OUT & No Change.</p></div></header>
+<header><div class="wrap"><h1>Brand List · Merge & Movement Analyzer</h1><p>Gabungkan fail bulanan dan analisis Brand IN & Brand OUT.</p></div></header>
 <main>
 <section class="panel">
 <h2>1. Upload Excel bulanan</h2>
@@ -128,12 +128,13 @@ $('analyze').addEventListener('click',async()=>{
 });
 function render(){
  $('results').classList.remove('hidden');$('monthResults').classList.remove('hidden');
- const totalIn=months.reduce((s,m)=>s+m.movement.ins.length,0),totalOut=months.reduce((s,m)=>s+m.movement.outs.length,0);
+ const totalIn=months.reduce((s,m)=>s+(m.prev?m.movement.ins.length:0),0);
+ const totalOut=months.reduce((s,m)=>s+(m.prev?m.movement.outs.length:0),0);
  $('yearcards').innerHTML=`<div class="metric"><small>BULAN DIPROSES</small><strong>${months.length}</strong></div><div class="metric"><small>JUMLAH BRAND IN</small><strong class="green">${totalIn}</strong></div><div class="metric"><small>JUMLAH BRAND OUT</small><strong class="red">${totalOut}</strong></div><div class="metric"><small>REKOD BRAND BULAN TERAKHIR</small><strong>${months.at(-1).data.length}</strong></div>`;
- $('yearTable').innerHTML='<tr><th>MONTH</th><th>TOTAL BRAND</th><th>BRAND IN</th><th>BRAND OUT</th><th>NO CHANGE</th></tr>'+months.map(m=>`<tr><td>${monthName(m.month)} ${m.year}</td><td>${m.data.length}</td><td class="green">${m.prev?m.movement.ins.length:'—'}</td><td class="red">${m.prev?m.movement.outs.length:'—'}</td><td>${m.prev?m.movement.same.length:'Baseline'}</td></tr>`).join('');
+ $('yearTable').innerHTML='<tr><th>MONTH</th><th>TOTAL BRAND</th><th>BRAND IN</th><th>BRAND OUT</th></tr>'+months.map(m=>`<tr><td>${monthName(m.month)} ${m.year}</td><td>${m.data.length}</td><td class="green">${m.prev?m.movement.ins.length:'—'}</td><td class="red">${m.prev?m.movement.outs.length:'—'}</td></tr>`).join('');
  $('monthPanels').innerHTML=months.map(m=>{
   const prev=m.prev?monthName(m.prev.month)+' '+m.prev.year:'Baseline (tiada bulan sebelumnya)';
-  return `<div style="padding:15px 0;border-bottom:1px solid var(--line)"><h3 style="margin:0 0 4px;color:var(--wine)">${monthName(m.month)} ${m.year}</h3><div class="note">Perbandingan: ${prev}</div><div class="cards" style="margin-top:10px"><div class="metric"><small>TOTAL BRAND</small><strong>${m.data.length}</strong></div><div class="metric"><small>BRAND IN</small><strong class="green">${m.prev?m.movement.ins.length:'—'}</strong></div><div class="metric"><small>BRAND OUT</small><strong class="red">${m.prev?m.movement.outs.length:'—'}</strong></div><div class="metric"><small>NO CHANGE</small><strong>${m.prev?m.movement.same.length:'—'}</strong></div></div></div>`;
+  return `<div style="padding:15px 0;border-bottom:1px solid var(--line)"><h3 style="margin:0 0 4px;color:var(--wine)">${monthName(m.month)} ${m.year}</h3><div class="note">Perbandingan: ${prev}</div><div class="cards" style="margin-top:10px"><div class="metric"><small>TOTAL BRAND</small><strong>${m.data.length}</strong></div><div class="metric"><small>BRAND IN</small><strong class="green">${m.prev?m.movement.ins.length:'—'}</strong></div><div class="metric"><small>BRAND OUT</small><strong class="red">${m.prev?m.movement.outs.length:'—'}</strong></div></div></div>`;
  }).join('');
 }
 function monthName(n){return ['','January','February','March','April','May','June','July','August','September','October','November','December'][n]}
@@ -141,45 +142,75 @@ function excelRows(rows){return sortRows(rows).map(r=>[r.code,r.dept,r.brand])}
 function addTitle(ws,cell,text){ws[cell]={t:'s',v:text,s:{font:{bold:true,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'701B3A'}},alignment:{horizontal:'left'}}}}
 function downloadWorkbook(){
  const wb=XLSX.utils.book_new();
- const headerStyle={font:{bold:true,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'701B3A'}},alignment:{horizontal:'center'}};
- const greenStyle={font:{color:{rgb:'16834A'}}},redStyle={font:{color:{rgb:'C43B45'}}};
- months.forEach(m=>{
-  const aoa=[['DEPT CODE','DEPT NAME','BRAND',null,'BRAND MOVEMENT SUMMARY'],['','','','',`Comparison: ${m.prev?monthName(m.prev.month)+' '+m.prev.year:'Baseline'}`],...excelRows(m.data).map(r=>[...r])];
-  const ws=XLSX.utils.aoa_to_sheet(aoa);
-  const start=aoa.length+2;
-  const mov=m.movement;
-  const summary=[['MOVEMENT TYPE','DEPT CODE','DEPT NAME','BRAND'],['BRAND IN','','',''],...excelRows(mov.ins),[],['BRAND OUT','','',''],...excelRows(mov.outs),[],['NO CHANGE','','',''],...excelRows(mov.same)];
-  XLSX.utils.sheet_add_aoa(ws,summary,{origin:'E1'});
-  // Apply styles only after ensuring the target cell exists.
-  function styleCell(address, style, value){
-   if(!ws[address]) ws[address]={t:'s',v:value||''};
-   ws[address].s=style;
+ const headerStyle={font:{bold:true,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'701B3A'}},alignment:{horizontal:'center',vertical:'center'},border:{top:{style:'thin',color:{rgb:'701B3A'}},bottom:{style:'thin',color:{rgb:'701B3A'}},left:{style:'thin',color:{rgb:'701B3A'}},right:{style:'thin',color:{rgb:'701B3A'}}}};
+ const boxBorder={top:{style:'thin',color:{rgb:'B8AAB0'}},bottom:{style:'thin',color:{rgb:'B8AAB0'}},left:{style:'thin',color:{rgb:'B8AAB0'}},right:{style:'thin',color:{rgb:'B8AAB0'}}};
+ const deptBorder={top:{style:'medium',color:{rgb:'701B3A'}},bottom:{style:'medium',color:{rgb:'701B3A'}},left:{style:'thin',color:{rgb:'B8AAB0'}},right:{style:'thin',color:{rgb:'B8AAB0'}}};
+ const greenStyle={font:{bold:true,color:{rgb:'16834A'}},fill:{fgColor:{rgb:'EAF5EE'}},alignment:{horizontal:'center'},border:boxBorder};
+ const redStyle={font:{bold:true,color:{rgb:'C43B45'}},fill:{fgColor:{rgb:'FCEDEF'}},alignment:{horizontal:'center'},border:boxBorder};
+ const titleStyle={font:{bold:true,color:{rgb:'FFFFFF'},sz:12},fill:{fgColor:{rgb:'701B3A'}},alignment:{horizontal:'center'},border:boxBorder};
+ function setCell(ws,addr,value,style){ws[addr]={t:typeof value==='number'?'n':'s',v:value,s:style};}
+ function applyBox(ws,range,style){
+  const r=XLSX.utils.decode_range(range);
+  for(let R=r.s.r;R<=r.e.r;R++)for(let C=r.s.c;C<=r.e.c;C++){
+   const a=XLSX.utils.encode_cell({r:R,c:C});
+   if(!ws[a])ws[a]={t:'s',v:''};
+   ws[a].s=style;
   }
-  styleCell('E1',headerStyle,'MOVEMENT TYPE');
-  styleCell('E2',greenStyle,'BRAND IN');
-  // Layout: E1 header, E2 Brand In, E3.. Brand In rows, one blank row,
-  // then Brand Out heading at row (4 + Brand In count).
-  styleCell('E'+(4+mov.ins.length),redStyle,'BRAND OUT');
-  ['A1','B1','C1'].forEach(c=>styleCell(c,headerStyle));
-  ws['!cols']=[{wch:13},{wch:28},{wch:38},{wch:3},{wch:20},{wch:13},{wch:28},{wch:38}];
+ }
+ months.forEach(m=>{
+  const mov=m.movement;
+  const dataRows=sortRows(m.data);
+  const aoa=[['DEPT CODE','DEPT NAME','BRAND'],...excelRows(dataRows)];
+  const ws=XLSX.utils.aoa_to_sheet(aoa);
+
+  // Brand movement count boxes
+  setCell(ws,'E1','BRAND MOVEMENT SUMMARY',titleStyle);
+  setCell(ws,'F1','COUNT',titleStyle);
+  setCell(ws,'G1','',titleStyle);setCell(ws,'H1','',titleStyle);
+  setCell(ws,'E2','BRAND IN',greenStyle);setCell(ws,'F2',m.prev?mov.ins.length:'BASELINE',greenStyle);
+  setCell(ws,'G2','BRAND OUT',redStyle);setCell(ws,'H2',m.prev?mov.outs.length:'BASELINE',redStyle);
+  setCell(ws,'E3',`Compared with ${m.prev?monthName(m.prev.month)+' '+m.prev.year:'no previous month'}`,{font:{italic:true,color:{rgb:'666666'}},alignment:{wrapText:true}});
+  // Detailed Brand IN list
+  const inTitle=5;
+  setCell(ws,`E${inTitle}`,`BRAND IN DETAILS (${m.prev?mov.ins.length:0})`,titleStyle);
+  ['DEPT CODE','DEPT NAME','BRAND'].forEach((v,i)=>setCell(ws,XLSX.utils.encode_cell({r:inTitle,c:5+i}),v,headerStyle));
+  const inStart=inTitle+1;
+  excelRows(m.prev?mov.ins:[]).forEach((r,i)=>r.forEach((v,j)=>setCell(ws,XLSX.utils.encode_cell({r:inStart+i,c:5+j}),v,{border:boxBorder})));
+  const outTitle=inStart+(m.prev?mov.ins.length:0)+2;
+  setCell(ws,`E${outTitle}`,`BRAND OUT DETAILS (${m.prev?mov.outs.length:0})`,titleStyle);
+  ['DEPT CODE','DEPT NAME','BRAND'].forEach((v,i)=>setCell(ws,XLSX.utils.encode_cell({r:outTitle,c:5+i}),v,headerStyle));
+  const outStart=outTitle+1;
+  excelRows(m.prev?mov.outs:[]).forEach((r,i)=>r.forEach((v,j)=>setCell(ws,XLSX.utils.encode_cell({r:outStart+i,c:5+j}),v,{border:boxBorder})));
+
+  // Box every cell in the main brand list; use a thicker horizontal divider between departments.
+  applyBox(ws,`A1:C${Math.max(1,dataRows.length+1)}`,{border:boxBorder});
+  ['A1','B1','C1'].forEach(a=>ws[a].s=headerStyle);
+  for(let i=1;i<dataRows.length;i++){
+   if(dataRows[i].code!==dataRows[i-1].code || dataRows[i].dept!==dataRows[i-1].dept){
+    const excelRow=i+1;
+    for(let c=0;c<3;c++){
+     const a=XLSX.utils.encode_cell({r:excelRow-1,c});
+     const old=ws[a].s||{};
+     ws[a].s={...old,border:deptBorder};
+    }
+   }
+  }
+  ws['!cols']=[{wch:13},{wch:28},{wch:38},{wch:3},{wch:25},{wch:14},{wch:28},{wch:38}];
   ws['!freeze']={xSplit:0,ySplit:1};
   XLSX.utils.book_append_sheet(wb,ws,`${monthName(m.month).slice(0,3)} ${m.year}`.slice(0,31));
  });
- const yr=[['YEARLY BRAND MOVEMENT SUMMARY'],[],['MONTH','TOTAL BRAND','BRAND IN','BRAND OUT','NO CHANGE']];
- months.forEach(m=>yr.push([monthName(m.month)+' '+m.year,m.data.length,m.prev?m.movement.ins.length:'-',m.prev?m.movement.outs.length:'-',m.prev?m.movement.same.length:'Baseline']));
- const ys=XLSX.utils.aoa_to_sheet(yr);ys['!cols']=[{wch:24},{wch:16},{wch:16},{wch:16},{wch:16}];
- ['A1','A3','B3','C3','D3','E3'].forEach(c=>{if(ys[c])ys[c].s=headerStyle});
+ const yr=[['YEARLY BRAND MOVEMENT SUMMARY'],[],['MONTH','TOTAL BRAND','BRAND IN','BRAND OUT']];
+ months.forEach(m=>yr.push([monthName(m.month)+' '+m.year,m.data.length,m.prev?m.movement.ins.length:'-',m.prev?m.movement.outs.length:'-']));
+ const ys=XLSX.utils.aoa_to_sheet(yr);
+ ys['!cols']=[{wch:24},{wch:16},{wch:16},{wch:16}];
+ ['A1','A3','B3','C3','D3'].forEach(c=>{if(ys[c])ys[c].s=headerStyle});
  XLSX.utils.book_append_sheet(wb,ys,'YEARLY SUMMARY');
  const output=XLSX.write(wb,{bookType:'xlsx',type:'array'});
  const blob=new Blob([output],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
  const url=URL.createObjectURL(blob);
  const link=document.createElement('a');
- link.href=url;
- link.download='Brand_List_Merged_Movement_Summary.xlsx';
- link.style.display='none';
- document.body.appendChild(link);
- link.click();
- link.remove();
+ link.href=url;link.download='Brand_List_Merged_Movement_Summary.xlsx';link.style.display='none';
+ document.body.appendChild(link);link.click();link.remove();
  setTimeout(()=>URL.revokeObjectURL(url),1500);
  $('status').textContent += '\nDownload dimulakan. Semak folder Downloads pada device anda.';
 }
