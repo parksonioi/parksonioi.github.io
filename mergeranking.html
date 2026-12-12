@@ -28,6 +28,8 @@ button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:#eee8eb;col
 .green{color:var(--green)}.red{color:var(--red)}.wine{color:var(--wine)}
 table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left}th{background:#f8f1f4;color:var(--wine)}
 .tablewrap{overflow:auto}.hidden{display:none}
+.searchbar{display:grid;grid-template-columns:minmax(180px,1fr) minmax(150px,220px);gap:10px;margin:12px 0}.searchbar input,.searchbar select{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}.resultcount{font-size:13px;color:var(--muted);margin:8px 0}.statuspill{display:inline-block;padding:4px 8px;border-radius:20px;font-size:11px;font-weight:700;background:#f1edf0;color:var(--wine)}.status-in,.status-returned{background:#eaf5ee;color:#16834a}.status-out,.status-possible{background:#fcebed;color:#c43b45}.status-active{background:#edf3fb;color:#315d91}.searchtable td{white-space:nowrap}.searchtable th{position:sticky;top:0}
+@media(max-width:600px){.searchbar{grid-template-columns:1fr}}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 15px 30px}
 </style>
 </head>
@@ -39,7 +41,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 15px 30p
 <div class="drop">
 <strong>Pilih semua fail Excel Brand List</strong><br>
 <input id="files" type="file" accept=".xlsx,.xls" multiple>
-<div class="note">Boleh pilih Jan hingga Dis sekali gus. Setiap sheet bulanan mengandungi data penuh, summary, senarai Brand IN dan Brand OUT. Perbandingan dibuat dengan bulan kalendar sebelumnya.</div>
+<div class="note">Boleh upload beberapa fail, atau satu workbook yang mempunyai beberapa sheet bulanan (Jan hingga Dis). Sistem membaca semua sheet yang mempunyai header A:C DEPT CODE, DEPT NAME, BRAND, termasuk sheet bulan yang tiada rekod. Perbandingan dibuat mengikut bulan kalendar.</div>
 </div>
 <div id="filelist" class="filelist"></div>
 <div style="margin-top:15px;display:flex;gap:9px;flex-wrap:wrap">
@@ -57,8 +59,18 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 15px 30p
 <h2>3. Monthly comparison</h2>
 <div id="monthPanels"></div>
 </section>
+<section id="brandSearchPanel" class="panel hidden">
+<h2>4. Brand Search · All Months</h2>
+<div class="note">Cari nama brand dalam semua bulan yang dimuat naik. Boleh tapis mengikut status terkini, dan lihat sejarah setiap department.</div>
+<div class="searchbar">
+ <input id="brandQuery" type="search" placeholder="Taip nama brand untuk mencari...">
+ <select id="statusFilter"><option value="ALL">Semua status</option><option>ACTIVE</option><option>IN</option><option>RETURNED</option><option>MISSING 1 MONTH</option><option>POSSIBLE OUT</option><option>PRESENT AFTER GAP</option><option>BASELINE</option></select>
+</div>
+<div id="brandSearchCount" class="resultcount">Masukkan nama brand untuk mula mencari.</div>
+<div class="tablewrap"><table id="brandSearchTable" class="searchtable"></table></div>
+</section>
 </main>
-<footer>Brand List Merger · Local browser processing · ExcelJS/SheetJS</footer>
+<footer>Brand List Merger · Local browser processing · SheetJS</footer>
 <script>
 const $=id=>document.getElementById(id);
 let months=[];
@@ -71,19 +83,19 @@ function monthFromText(text){
 function yearFromText(text){const m=text.match(/20\d{2}/);return m?Number(m[0]):2026}
 function clean(v){return String(v??'').trim().replace(/\s+/g,' ')}
 function key(r){return [clean(r.code).toUpperCase(),clean(r.dept).toUpperCase(),clean(r.brand).toUpperCase()].join('|')}
-function findDataSheet(wb){
- let best=null;
+function findDataSheets(wb){
+ const found=[];
  for(const name of wb.SheetNames){
   const ws=wb.Sheets[name], rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
   for(let i=0;i<Math.min(rows.length,15);i++){
    const h=rows[i].slice(0,3).map(x=>clean(x).toUpperCase());
    if(h[0]==='DEPT CODE'&&h[1]==='DEPT NAME'&&h[2]==='BRAND'){
     const data=rows.slice(i+1).map(r=>({code:clean(r[0]),dept:clean(r[1]),brand:clean(r[2])})).filter(r=>r.code&&r.dept&&r.brand);
-    if(!best||data.length>best.data.length)best={name, data};
+    found.push({name,data});break;
    }
   }
  }
- return best;
+ return found;
 }
 function compare(curr,prev){
  const p=new Map((prev||[]).map(r=>[key(r),r]));
@@ -106,12 +118,15 @@ $('analyze').addEventListener('click',async()=>{
   const parsed=[];
   for(const file of [...$('files').files]){
    const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});
-   const found=findDataSheet(wb);
-   if(!found||!found.data.length){parsed.push({file:file.name,skip:true,reason:'Tiada rekod data A:C'});continue}
-   const label=file.name+' '+found.name;
-   const month=monthFromText(label),year=yearFromText(label);
-   if(!month) {parsed.push({file:file.name,skip:true,reason:'Nama bulan tidak dapat dikenal pasti'});continue}
-   parsed.push({file:file.name,year,month,label:`${String(month).padStart(2,'0')}-${year}`,data:found.data,sheet:found.name});
+   const foundSheets=findDataSheets(wb);
+   if(!foundSheets.length){parsed.push({file:file.name,skip:true,reason:'Tiada sheet dengan header A:C yang sah'});continue}
+   for(const found of foundSheets){
+    const label=file.name+' '+found.name;
+    const month=monthFromText(label),year=yearFromText(label);
+    if(!month) {parsed.push({file:file.name+' / '+found.name,skip:true,reason:'Nama bulan tidak dapat dikenal pasti'});continue}
+    // Empty but correctly structured monthly sheets are retained: they are valid evidence of a month with no listed brands.
+    parsed.push({file:file.name,year,month,label:`${String(month).padStart(2,'0')}-${year}`,data:found.data,sheet:found.name});
+   }
   }
   const valid=parsed.filter(x=>!x.skip);
   const unique=new Map();
@@ -131,8 +146,54 @@ $('analyze').addEventListener('click',async()=>{
  }catch(e){$('status').textContent='Ralat: '+e.message}
  finally{$('analyze').disabled=false}
 });
+function monthKey(m){return `${m.year}-${String(m.month).padStart(2,'0')}`}
+function consecutive(a,b){return (a.year*12+a.month) - (b.year*12+b.month) === 1}
+function buildBrandHistory(){
+ const all=new Map();
+ months.forEach((m,i)=>m.data.forEach(r=>{const k=key(r);if(!all.has(k))all.set(k,{key:k,code:r.code,dept:r.dept,brand:r.brand,present:[]});all.get(k).present[i]=true;}));
+ const rows=[];
+ for(const item of all.values()){
+  let seenBefore=false;
+  const statuses=[];
+  months.forEach((m,i)=>{
+   const present=!!item.present[i];
+   const hasPrev=i>0&&consecutive(m,months[i-1]);
+   const prevPresent=hasPrev&&!!item.present[i-1];
+   if(present){
+    let st;
+    if(!hasPrev) st=seenBefore?'PRESENT AFTER GAP':'BASELINE';
+    else if(prevPresent) st='ACTIVE';
+    else st=seenBefore?'RETURNED':'IN';
+    statuses.push(st);seenBefore=true;
+   }else{
+    if(!hasPrev){statuses.push(seenBefore?'NO DATA / GAP':'—');}
+    else if(prevPresent){statuses.push('MISSING 1 MONTH');}
+    else {
+     let streak=1,j=i-1;
+     while(j>=0&&consecutive(months[j+1],months[j])&&!item.present[j]){streak++;j--;}
+     statuses.push(seenBefore&&streak>=2?'POSSIBLE OUT':(seenBefore?'MISSING':'—'));
+    }
+   }
+  });
+  item.statuses=statuses;item.latest=statuses[statuses.length-1]||'—';rows.push(item);
+ }
+ return rows.sort((a,b)=>a.brand.localeCompare(b.brand)||a.code.localeCompare(b.code,undefined,{numeric:true}));
+}
+let brandHistory=[];
+function statusClass(st){if(st==='IN'||st==='RETURNED')return 'status-in';if(st==='POSSIBLE OUT'||st==='MISSING 1 MONTH')return 'status-possible';if(st==='ACTIVE')return 'status-active';return '';}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function renderBrandSearch(){
+ const q=$('brandQuery').value.trim().toLocaleLowerCase();const filter=$('statusFilter').value;
+ const found=brandHistory.filter(r=>(!q||r.brand.toLocaleLowerCase().includes(q))&&(filter==='ALL'||r.latest===filter));
+ $('brandSearchCount').textContent=`${found.length} brand/dept dijumpai daripada ${brandHistory.length} rekod unik.`;
+ const headers=['DEPT CODE','DEPT NAME','BRAND','LATEST STATUS',...months.map(m=>monthName(m.month).slice(0,3)+' '+m.year)];
+ $('brandSearchTable').innerHTML='<thead><tr>'+headers.map(h=>`<th>${esc(h)}</th>`).join('')+'</tr></thead><tbody>'+found.slice(0,500).map(r=>'<tr>'+[r.code,r.dept,r.brand,`<span class="statuspill ${statusClass(r.latest)}">${r.latest}</span>`,...r.statuses].map((v,i)=>`<td>${i===3?v:esc(v||'—')}</td>`).join('')+'</tr>').join('')+'</tbody>';
+ if(found.length>500)$('brandSearchCount').textContent+= ' Paparan dihadkan kepada 500 rekod pertama; gunakan carian lebih khusus.';
+}
+$('brandQuery').addEventListener('input',renderBrandSearch);$('statusFilter').addEventListener('change',renderBrandSearch);
 function render(){
- $('results').classList.remove('hidden');$('monthResults').classList.remove('hidden');
+ $('results').classList.remove('hidden');$('monthResults').classList.remove('hidden');$('brandSearchPanel').classList.remove('hidden');
+ brandHistory=buildBrandHistory();renderBrandSearch();
  const totalIn=months.reduce((s,m)=>s+(m.prev?m.movement.ins.length:0),0);
  const totalOut=months.reduce((s,m)=>s+(m.prev?m.movement.outs.length:0),0);
  $('yearcards').innerHTML=`<div class="metric"><small>BULAN DIPROSES</small><strong>${months.length}</strong></div><div class="metric"><small>JUMLAH BRAND IN</small><strong class="green">${totalIn}</strong></div><div class="metric"><small>JUMLAH BRAND OUT</small><strong class="red">${totalOut}</strong></div><div class="metric"><small>REKOD BRAND BULAN TERAKHIR</small><strong>${months.at(-1).data.length}</strong></div>`;
@@ -225,16 +286,34 @@ function downloadWorkbook(){
   ws['!ref']=XLSX.utils.encode_range({s:{r:0,c:0},e:{r:lastUsedRow,c:7}});
   ws['!cols']=[{wch:13},{wch:28},{wch:38},{wch:3},{wch:17},{wch:28},{wch:38},{wch:22}];
   ws['!freeze']={xSplit:0,ySplit:1};
+  ws['!autofilter']={ref:`A1:C${Math.max(1,dataRows.length+1)}`};
   XLSX.utils.book_append_sheet(wb,ws,`${monthName(m.month).slice(0,3)} ${m.year}`.slice(0,31));
  });
 
- // No separate summary worksheet: summary and IN/OUT details are included
- // alongside the full monthly data in each respective monthly sheet.
+ // Dedicated cross-month brand search / history sheet.
+ const hist=buildBrandHistory();
+ const searchWs={};
+ const searchHeaders=['DEPT CODE','DEPT NAME','BRAND','LATEST STATUS',...months.map(m=>monthName(m.month)+' '+m.year)];
+ hist.forEach((r,i)=>{
+  const vals=[r.code,r.dept,r.brand,r.latest,...r.statuses];
+  vals.forEach((v,j)=>{
+   const addr=XLSX.utils.encode_cell({r:i+1,c:j});
+   const style=j===3?(r.latest==='IN'||r.latest==='RETURNED'?greenStyle:(r.latest==='POSSIBLE OUT'||r.latest==='MISSING 1 MONTH'?redStyle:bodyStyle)):bodyStyle;
+   setCell(searchWs,addr,v||'—',style);
+  });
+ });
+ searchHeaders.forEach((v,j)=>setCell(searchWs,XLSX.utils.encode_cell({r:0,c:j}),v,headerStyle));
+ searchWs['!ref']=XLSX.utils.encode_range({s:{r:0,c:0},e:{r:Math.max(1,hist.length),c:searchHeaders.length-1}});
+ searchWs['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:Math.max(1,hist.length),c:searchHeaders.length-1}})};
+ searchWs['!freeze']={xSplit:3,ySplit:1};
+ searchWs['!cols']=[{wch:13},{wch:28},{wch:38},{wch:22},...months.map(()=>({wch:20}))];
+ XLSX.utils.book_append_sheet(wb,searchWs,'BRAND SEARCH');
+ // Monthly sheets retain their original A:C data and summary layout, with filters enabled.
  const output=XLSX.write(wb,{bookType:'xlsx',type:'array'});
  const blob=new Blob([output],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
  const url=URL.createObjectURL(blob);
  const link=document.createElement('a');
- link.href=url;link.download='Brand_List_Merged_Movement_Summary.xlsx';link.style.display='none';
+ link.href=url;link.download='Brand_List_Merged_Search_History.xlsx';link.style.display='none';
  document.body.appendChild(link);link.click();link.remove();
  setTimeout(()=>URL.revokeObjectURL(url),1500);
  $('status').textContent += '\\nDownload dimulakan. Semak folder Downloads pada device anda.';
