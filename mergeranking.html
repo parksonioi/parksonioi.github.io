@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Brand List Merger & Movement Analyzer</title>
+<title>Brand List Merger & Movement Analyzer v5.3</title>
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <style>
 :root{--wine:#6f1838;--gold:#c8a45d;--ink:#29252a;--muted:#77717a;--bg:#f6f3f4;--line:#e7dfe3;--green:#16834a;--red:#c43b45}
@@ -29,7 +29,37 @@ button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:#eee8eb;col
 table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left}th{background:#f8f1f4;color:var(--wine)}
 .tablewrap{overflow:auto}.hidden{display:none}
 .searchbar{display:grid;grid-template-columns:minmax(180px,1fr) minmax(150px,220px);gap:10px;margin:12px 0}.searchbar input,.searchbar select{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}.resultcount{font-size:13px;color:var(--muted);margin:8px 0}.statuspill{display:inline-block;padding:4px 8px;border-radius:20px;font-size:11px;font-weight:700;background:#f1edf0;color:var(--wine)}.status-in,.status-returned{background:#eaf5ee;color:#16834a}.status-out,.status-possible{background:#fcebed;color:#c43b45}.status-active{background:#edf3fb;color:#315d91}.searchtable td{white-space:nowrap}.searchtable th{position:sticky;top:0}
-@media(max-width:600px){.searchbar{grid-template-columns:1fr}}
+/* iOS-inspired compact controls and panels */
+:root{--wine:#70213f;--bg:#f4f2f5;--line:#e8e4ea;--muted:#777580;--green:#16834a;--red:#c43b45}
+body{background:linear-gradient(180deg,#f7f5f8 0%,#f0eef3 100%);font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}
+header{background:linear-gradient(125deg,#4e1730 0%,#79294c 58%,#9b4967 100%);padding:22px 16px;box-shadow:0 8px 24px #4e17301c}
+main{max-width:1040px;margin:16px auto;padding:0 12px}
+.panel{border:1px solid #ffffffb8;border-radius:21px;padding:16px;margin-bottom:12px;box-shadow:0 7px 24px #3420330c,0 1px 3px #34203308}
+.panel h2{font-size:17px;letter-spacing:-.02em;margin:0;color:#68203e}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.panel-head h2{margin:0}
+button{border-radius:999px;padding:11px 17px;background:linear-gradient(135deg,#70213f,#91405f);box-shadow:0 4px 10px #70213f22;transition:transform .18s ease,box-shadow .18s ease,filter .18s ease;font-size:13px;letter-spacing:.01em}
+button:hover{filter:brightness(1.06);box-shadow:0 6px 14px #70213f2b}
+button:active{transform:scale(.97)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #c8a45d80;outline-offset:2px}
+.secondary{background:#f0edf2;color:#6f2443;box-shadow:inset 0 0 0 1px #e4dce4}
+.drop{border:1.5px dashed #c6aab6;border-radius:17px;background:linear-gradient(145deg,#fcfafc,#f8f3f6);padding:22px}
+.metric{border:1px solid #ece7ed;border-radius:16px;padding:11px 13px;background:linear-gradient(145deg,#fff,#fbfafc)}
+.metric strong{font-size:24px}
+.searchbar{margin:10px 0;gap:8px}.searchbar input,.searchbar select{border:1px solid #e7e1e9;border-radius:13px;background:#fbfafc;padding:11px 13px;box-shadow:inset 0 1px 2px #30203008}
+#brandSearchPanel{margin-bottom:12px}
+#brandSearchPanel .note{margin-top:7px}
+#monthPanels>div{padding:9px 0!important}
+#monthPanels .cards{gap:7px!important;margin-top:7px!important}
+#monthPanels .metric{padding:8px 10px}
+#monthPanels .metric strong{font-size:20px;margin-top:2px}
+#monthPanels h3{font-size:14px}
+#monthPanels .note{font-size:12px}
+.collapsible-content{overflow:hidden;transition:max-height .28s ease,opacity .22s ease;opacity:1;max-height:5000px}
+.collapsible-content.is-collapsed{max-height:0;opacity:0;pointer-events:none}
+.toggle-btn{white-space:nowrap;min-width:92px;padding:9px 14px;font-size:12px;background:#f0edf2;color:#70213f;box-shadow:inset 0 0 0 1px #e5dce3}
+.searchtable{font-size:12px}.searchtable th,.searchtable td{padding:8px 9px}
+@media(max-width:600px){.searchbar{grid-template-columns:1fr}.panel{padding:13px;border-radius:18px}.panel-head{align-items:flex-start}.toggle-btn{padding:8px 12px}.metric strong{font-size:22px}header{padding:19px 15px}}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 15px 30px}
 </style>
 </head>
@@ -50,17 +80,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 15px 30p
 </div>
 <div id="status" class="note"></div>
 </section>
-<section id="results" class="panel hidden">
-<h2>2. Yearly overview</h2>
-<div id="yearcards" class="cards"></div>
-<div class="tablewrap" style="margin-top:15px"><table id="yearTable"></table></div>
-</section>
-<section id="monthResults" class="panel hidden">
-<h2>3. Monthly comparison</h2>
-<div id="monthPanels"></div>
-</section>
 <section id="brandSearchPanel" class="panel hidden">
-<h2>4. Brand Search · All Months</h2>
+<div class="panel-head"><h2>2. Brand Search · All Months</h2></div>
 <div class="note">Cari nama brand dalam semua bulan yang dimuat naik. Boleh tapis mengikut status terkini, dan lihat sejarah setiap department.</div>
 <div class="searchbar">
  <input id="brandQuery" type="search" placeholder="Taip nama brand untuk mencari...">
@@ -68,6 +89,15 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 15px 30p
 </div>
 <div id="brandSearchCount" class="resultcount">Masukkan nama brand untuk mula mencari.</div>
 <div class="tablewrap"><table id="brandSearchTable" class="searchtable"></table></div>
+</section>
+<section id="results" class="panel hidden">
+<div class="panel-head"><h2>3. Yearly overview</h2><button id="toggleYear" class="toggle-btn" type="button" aria-expanded="true">Hide view</button></div>
+<div id="yearContent" class="collapsible-content"><div id="yearcards" class="cards"></div>
+<div class="tablewrap" style="margin-top:12px"><table id="yearTable"></table></div></div>
+</section>
+<section id="monthResults" class="panel hidden">
+<div class="panel-head"><h2>4. Monthly comparison</h2><button id="toggleMonth" class="toggle-btn" type="button" aria-expanded="true">Hide view</button></div>
+<div id="monthContent" class="collapsible-content"><div id="monthPanels"></div></div>
 </section>
 </main>
 <footer>Brand List Merger · Local browser processing · SheetJS</footer>
@@ -187,10 +217,12 @@ function renderBrandSearch(){
  const found=brandHistory.filter(r=>(!q||r.brand.toLocaleLowerCase().includes(q))&&(filter==='ALL'||r.latest===filter));
  $('brandSearchCount').textContent=`${found.length} brand/dept dijumpai daripada ${brandHistory.length} rekod unik.`;
  const headers=['DEPT CODE','DEPT NAME','BRAND','LATEST STATUS',...months.map(m=>monthName(m.month).slice(0,3)+' '+m.year)];
- $('brandSearchTable').innerHTML='<thead><tr>'+headers.map(h=>`<th>${esc(h)}</th>`).join('')+'</tr></thead><tbody>'+found.slice(0,500).map(r=>'<tr>'+[r.code,r.dept,r.brand,`<span class="statuspill ${statusClass(r.latest)}">${r.latest}</span>`,...r.statuses].map((v,i)=>`<td>${i===3?v:esc(v||'—')}</td>`).join('')+'</tr>').join('')+'</tbody>';
- if(found.length>500)$('brandSearchCount').textContent+= ' Paparan dihadkan kepada 500 rekod pertama; gunakan carian lebih khusus.';
+ $('brandSearchTable').innerHTML='<thead><tr>'+headers.map(h=>`<th>${esc(h)}</th>`).join('')+'</tr></thead><tbody>'+found.slice(0,50).map(r=>'<tr>'+[r.code,r.dept,r.brand,`<span class="statuspill ${statusClass(r.latest)}">${r.latest}</span>`,...r.statuses].map((v,i)=>`<td>${i===3?v:esc(v||'—')}</td>`).join('')+'</tr>').join('')+'</tbody>';
+ if(found.length>50)$('brandSearchCount').textContent+= ' Paparan dihadkan kepada 50 rekod pertama. Taip nama brand atau tapis status untuk kecilkan carian.';
 }
 $('brandQuery').addEventListener('input',renderBrandSearch);$('statusFilter').addEventListener('change',renderBrandSearch);
+function setupToggle(buttonId,contentId){const btn=$(buttonId),content=$(contentId);btn.addEventListener('click',()=>{const collapsed=content.classList.toggle('is-collapsed');btn.textContent=collapsed?'View':'Hide view';btn.setAttribute('aria-expanded',String(!collapsed));});}
+setupToggle('toggleYear','yearContent');setupToggle('toggleMonth','monthContent');
 function render(){
  $('results').classList.remove('hidden');$('monthResults').classList.remove('hidden');$('brandSearchPanel').classList.remove('hidden');
  brandHistory=buildBrandHistory();renderBrandSearch();
