@@ -221,7 +221,8 @@ function downloadWorkbook(){
   setCell(ws,XLSX.utils.encode_cell({r:outTitleRow,c:4}),`BRAND OUT LIST (${m.prev?outRows.length:0})`,titleStyle);
   putTable(ws,outTitleRow+1,4,outRows,['DEPT CODE','DEPT NAME','BRAND']);
 
-  ws['!ref']=XLSX.utils.encode_range({s:{r:0,c:0},e:{r:outTitleRow+2+Math.max(1,outRows.length),c:7}});
+  const lastUsedRow=Math.max(dataRows.length, outTitleRow+2+Math.max(1,outRows.length));
+  ws['!ref']=XLSX.utils.encode_range({s:{r:0,c:0},e:{r:lastUsedRow,c:7}});
   ws['!cols']=[{wch:13},{wch:28},{wch:38},{wch:3},{wch:17},{wch:28},{wch:38},{wch:22}];
   ws['!freeze']={xSplit:0,ySplit:1};
   XLSX.utils.book_append_sheet(wb,ws,`${monthName(m.month).slice(0,3)} ${m.year}`.slice(0,31));
