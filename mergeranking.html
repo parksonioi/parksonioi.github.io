@@ -62,16 +62,20 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 @media(max-width:600px){.searchbar{grid-template-columns:1fr}.panel{padding:13px;border-radius:18px}.panel-head{align-items:flex-start}.toggle-btn{padding:8px 12px}.metric strong{font-size:22px}header{padding:19px 15px}}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 15px 30px}
 .dept-filterbar{
+.dept-filterbar{
   display:grid;
-  grid-template-columns:1fr 1.5fr auto;
+  grid-template-columns:0.8fr 1.5fr 1.5fr auto;
   gap:8px;
   margin-bottom:14px;
+  align-items:center;
 }
 
-.dept-filterbar select{
+.dept-filterbar select,
+.dept-filterbar input{
   min-width:0;
   width:100%;
-  padding:11px;
+  box-sizing:border-box;
+  padding:11px 9px;
   border:1px solid #e7e1e9;
   border-radius:12px;
   background:#fbfafc;
@@ -81,8 +85,9 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 15px 30p
 
 @media(max-width:600px){
   .dept-filterbar{
-    grid-template-columns:1fr 1fr;
+    grid-template-columns:0.8fr 1.2fr 1.5fr;
   }
+
   .dept-filterbar button{
     grid-column:1/-1;
   }
