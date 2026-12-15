@@ -117,16 +117,22 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 15px 30p
 <div class="tablewrap"><table id="brandSearchTable" class="searchtable"></table></div>
 </section>
 <section id="results" class="panel hidden">
- <div class="dept-filterbar">
+<div class="dept-filterbar">
   <select id="deptCodeFilter">
-    <option value="">All Dept Codes</option>
+    <option value="">All Codes</option>
   </select>
 
   <select id="deptNameFilter">
-    <option value="">All Dept Names</option>
+    <option value="">All Depts</option>
   </select>
 
-  <button id="resetDeptFilter" class="secondary" type="button">
+  <input
+    type="search"
+    id="brandQuickSearch"
+    placeholder="Search brand..."
+  >
+
+  <button id="resetDeptFilter" type="button">
     RESET
   </button>
 </div>
