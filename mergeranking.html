@@ -400,37 +400,78 @@ $('analyze').addEventListener('click',async()=>{
 });
 function monthKey(m){return `${m.year}-${String(m.month).padStart(2,'0')}`}
 function consecutive(a,b){return (a.year*12+a.month) - (b.year*12+b.month) === 1}
-function buildBrandHistory(){
- const all=new Map();
- months.forEach((m,i)=>m.data.forEach(r=>{const k=key(r);if(!all.has(k))all.set(k,{key:k,code:r.code,dept:r.dept,brand:r.brand,present:[]});all.get(k).present[i]=true;}));
- const rows=[];
- for(const item of all.values()){
-  let seenBefore=false;
-  const statuses=[];
-  months.forEach((m,i)=>{
-   const present=!!item.present[i];
-   const hasPrev=i>0&&consecutive(m,months[i-1]);
-   const prevPresent=hasPrev&&!!item.present[i-1];
-   if(present){
-    let st;
-    if(!hasPrev) st=seenBefore?'PRESENT AFTER GAP':'BASELINE';
-    else if(prevPresent) st='ACTIVE';
-    else st=seenBefore?'RETURNED':'IN';
-    statuses.push(st);seenBefore=true;
-   }else{
-    if(!hasPrev){statuses.push(seenBefore?'NO DATA / GAP':'—');}
-    else if(prevPresent){statuses.push('MISSING 1 MONTH');}
-    else {
-     let streak=1,j=i-1;
-     while(j>=0&&consecutive(months[j+1],months[j])&&!item.present[j]){streak++;j--;}
-     statuses.push(seenBefore&&streak>=2?'POSSIBLE OUT':(seenBefore?'MISSING':'—'));
-    }
-   }
+
+function buildBrandHistory(sourceMonths=months){
+  const all=new Map();
+
+  sourceMonths.forEach((m,i)=>{
+    m.data.forEach(r=>{
+      const k=key(r);
+      if(!all.has(k)){
+        all.set(k,{
+          key:k,
+          code:r.code,
+          dept:r.dept,
+          brand:r.brand,
+          present:[]
+        });
+      }
+      all.get(k).present[i]=true;
+    });
   });
-  item.statuses=statuses;item.latest=statuses[statuses.length-1]||'—';rows.push(item);
- }
- return rows.sort((a,b)=>a.brand.localeCompare(b.brand)||a.code.localeCompare(b.code,undefined,{numeric:true}));
+
+  const rows=[];
+
+  for(const item of all.values()){
+    let seenBefore=false;
+    const statuses=[];
+
+    sourceMonths.forEach((m,i)=>{
+      const present=!!item.present[i];
+      const hasPrev=i>0&&consecutive(m,sourceMonths[i-1]);
+      const prevPresent=hasPrev&&!!item.present[i-1];
+
+      if(present){
+        let st;
+        if(!hasPrev) st=seenBefore?'PRESENT AFTER GAP':'BASELINE';
+        else if(prevPresent) st='ACTIVE';
+        else st=seenBefore?'RETURNED':'IN';
+
+        statuses.push(st);
+        seenBefore=true;
+      }else{
+        if(!hasPrev) statuses.push(seenBefore?'NO DATA / GAP':'—');
+        else if(prevPresent) statuses.push('MISSING 1 MONTH');
+        else{
+          let streak=1,j=i-1;
+          while(
+            j>=0 &&
+            consecutive(sourceMonths[j+1],sourceMonths[j]) &&
+            !item.present[j]
+          ){
+            streak++;
+            j--;
+          }
+          statuses.push(
+            seenBefore&&streak>=2
+              ?'POSSIBLE OUT'
+              :(seenBefore?'MISSING':'—')
+          );
+        }
+      }
+    });
+
+    item.statuses=statuses;
+    item.latest=statuses[statuses.length-1]||'—';
+    rows.push(item);
+  }
+
+  return rows.sort((a,b)=>
+    a.brand.localeCompare(b.brand)||
+    a.code.localeCompare(b.code,undefined,{numeric:true})
+  );
 }
+
 let brandHistory=[];
 function statusClass(st){if(st==='IN'||st==='RETURNED')return 'status-in';if(st==='POSSIBLE OUT'||st==='MISSING 1 MONTH')return 'status-possible';if(st==='ACTIVE')return 'status-active';return '';}
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
