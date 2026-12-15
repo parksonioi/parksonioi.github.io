@@ -147,7 +147,25 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 15px 30p
 </section>
 <section id="monthResults" class="panel hidden">
 <div class="panel-head"><h2>4. Monthly comparison</h2><button id="toggleMonth" class="toggle-btn" type="button" aria-expanded="true">Hide view</button></div>
-<div id="monthContent" class="collapsible-content"><div id="monthPanels"></div></div>
+<div id="monthContent" class="collapsible-content">
+
+  <div style="margin-bottom:12px">
+    <label for="monthSelect" style="display:block;font-size:12px;font-weight:700;color:var(--wine);margin-bottom:6px">
+      SELECT MONTH TO ANALYZE
+    </label>
+
+    <select id="monthSelect" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fbfafc;font:inherit;color:var(--wine)">
+      <option value="">Loading months...</option>
+    </select>
+
+    <div class="note" style="margin-top:6px">
+      Perbandingan automatik dengan bulan sebelumnya.
+    </div>
+  </div>
+
+  <div id="monthPanels"></div>
+</div>
+
 </section>
 </main>
 <footer>Brand List Merger · Local browser processing · SheetJS</footer>
@@ -160,6 +178,45 @@ let visibleMonths=[];
 const MASTER_API =
 'https://script.google.com/macros/s/AKfycbzcIqKP27k1CmG51taM-Ih3eIsmdXYJRSndgfnTIyIQsPgISDvP8Ft6St4R2oqshj06/exec';
 
+
+function fetchBrandAPI(params) {
+  return new Promise((resolve, reject) => {
+    const callbackName = 'brandAPI_' +
+      Date.now() + '_' +
+      Math.floor(Math.random() * 10000);
+
+    const query = new URLSearchParams({
+      ...params,
+      callback: callbackName
+    });
+
+    const script = document.createElement('script');
+
+    window[callbackName] = function(result) {
+      delete window[callbackName];
+      script.remove();
+
+      if (result && result.success) {
+        resolve(result);
+      } else {
+        reject(new Error(
+          result?.message || 'API gagal mengambil data.'
+        ));
+      }
+    };
+
+    script.onerror = function() {
+      delete window[callbackName];
+      script.remove();
+      reject(new Error('Tidak dapat menghubungi Google Apps Script.'));
+    };
+
+    script.src = MASTER_API + '?' + query.toString();
+    document.body.appendChild(script);
+  });
+}
+
+  
 function loadMasterData() {
   $('loadMaster').disabled = true;
   $('status').textContent = 'Sedang mengambil data BrandListMaster...';
@@ -213,54 +270,150 @@ function loadMasterData() {
       // Elakkan rekod berganda bagi brand yang sama dalam bulan sama.
       months.forEach(m => {
         const unique = new Map();
-        m.data.forEach(r => unique.set(key(r), r));
-        m.data = [...unique.values()];
-      });
 
-      if (!months.length) {
-        throw new Error('Tiada rekod bulan dijumpai.');
-      }
+async function loadMasterData() {
+  const btn = $('loadMaster');
 
-      months.forEach(m => {
-        const prevDate = new Date(m.year, m.month-2, 1);
-        const prevKey =
-          `${prevDate.getFullYear()}-${prevDate.getMonth()+1}`;
+  btn.disabled = true;
+  $('status').textContent = 'Sedang mengambil senarai bulan...';
 
-        m.prev = months.find(x =>
-          `${x.year}-${x.month}` === prevKey
-        ) || null;
+  try {
+    // 1. Ambil senarai registry dan bulan
+    const result = await fetchBrandAPI({
+      action: 'registry'
+    });
 
-        m.movement = compare(m.data, m.prev?.data || []);
-      });
-
-      render();
-
-      $('status').textContent =
-        `Berjaya! ${months.length} bulan dimuatkan dari BrandListMaster.`;
-
-    } catch(error) {
-      $('status').textContent = 'Ralat: ' + error.message;
-    } finally {
-      $('loadMaster').disabled = false;
-      delete window[callbackName];
+    if (!result.success) {
+      throw new Error('Gagal membaca registry.');
     }
-  };
 
-  const script = document.createElement('script');
-  script.src = MASTER_API +
-    '?action=data&callback=' + callbackName;
+    window.masterRegistry = result.registry.slice(1);
 
-  script.onerror = function() {
-    $('status').textContent = 'Gagal menghubungi API. Cuba semula.';
-    $('loadMaster').disabled = false;
-    delete window[callbackName];
-    script.remove();
-  };
+    const monthRows = result.monthRegistry.slice(1);
 
-  document.body.appendChild(script);
+    // 2. Bina senarai bulan
+    months = monthRows
+      .map(row => {
+        const key = clean(row[0]);
+        if (!/^\d{4}-\d{2}$/.test(key)) return null;
+
+        const [year, month] = key.split('-').map(Number);
+
+        return {
+          year,
+          month,
+          label: row[1],
+          data: [],
+          prev: null,
+          movement: null
+        };
+      })
+      .filter(Boolean)
+      .sort((a, b) =>
+        a.year - b.year || a.month - b.month
+      );
+
+    if (!months.length) {
+      throw new Error('Tiada rekod bulan dijumpai.');
+    }
+
+    // 3. Isi dropdown
+    const selector = $('monthSelect');
+
+    selector.innerHTML = months
+      .slice()
+      .reverse()
+      .map(m => {
+        const key = `${m.year}-${String(m.month).padStart(2, '0')}`;
+        return `<option value="${key}">${esc(m.label)}</option>`;
+      })
+      .join('');
+
+    // 4. Pilih bulan terkini secara automatik
+    selector.value = `${months[months.length - 1].year}-${String(months[months.length - 1].month).padStart(2, '0')}`;
+
+    // 5. Muatkan data bulan dipilih
+    await loadSelectedMonth();
+
+    // 6. Apabila pengguna memilih bulan lain
+    selector.onchange = loadSelectedMonth;
+
+    $('status').textContent =
+      `Berjaya! ${window.masterRegistry.length} brand unik · ${months.length} bulan tersedia.`;
+
+  } catch (error) {
+    console.error(error);
+    $('status').textContent = 'Ralat: ' + error.message;
+  } finally {
+    btn.disabled = false;
+  }
 }
 
-$('loadMaster').addEventListener('click', loadMasterData);
+
+async function loadSelectedMonth() {
+  const selector = $('monthSelect');
+  const selectedKey = selector.value;
+
+  if (!selectedKey) return;
+
+  const selectedIndex = months.findIndex(m =>
+    `${m.year}-${String(m.month).padStart(2, '0')}` === selectedKey
+  );
+
+  if (selectedIndex < 0) return;
+
+  const current = months[selectedIndex];
+
+  const previous = selectedIndex > 0
+    ? months[selectedIndex - 1]
+    : null;
+
+  $('status').textContent =
+    `Sedang mengambil data ${current.label}...`;
+
+  const requests = [
+    fetchBrandAPI({
+      action: 'history',
+      month: selectedKey
+    })
+  ];
+
+  if (previous) {
+    const previousKey =
+      `${previous.year}-${String(previous.month).padStart(2, '0')}`;
+
+    requests.push(
+      fetchBrandAPI({
+        action: 'history',
+        month: previousKey
+      })
+    );
+  }
+
+  const results = await Promise.all(requests);
+
+  function convertRows(rows) {
+    return rows.map(row => ({
+      code: clean(row[2]),
+      dept: clean(row[3]),
+      brand: clean(row[4])
+    })).filter(r => r.code && r.dept && r.brand);
+  }
+
+  current.data = convertRows(results[0].data);
+
+  if (previous) {
+    previous.data = convertRows(results[1].data);
+  }
+
+  current.prev = previous;
+
+  $('status').textContent =
+    `${current.label}: ${current.data.length} rekod dimuatkan.`;
+
+  render();
+}
+
 
 const monthMap={january:1,jan:1,february:2,feb:2,march:3,mar:3,april:4,apr:4,may:5,june:6,jun:6,july:7,jul:7,august:8,aug:8,september:9,sep:9,october:10,oct:10,november:11,nov:11,december:12,dec:12};
 function monthFromText(text){
@@ -299,57 +452,51 @@ function populateDepartmentFilters(){
   if(names.includes(oldName)) nameSelect.value=oldName;
 }
 
+
 function getFilteredMonths(){
   const code = $('deptCodeFilter').value;
   const dept = $('deptNameFilter').value;
   const brandSearch = $('brandQuickSearch').value
-  .trim().toLowerCase();
+    .trim()
+    .toLowerCase();
 
-  const data = m.data.filter(r =>
-  (!code || r.code===code) &&
-  (!dept || r.dept===dept) &&
-  (!brandSearch || r.brand.toLowerCase().includes(brandSearch))
-);
+  const selectedMonth = $('monthSelect')
+    ? $('monthSelect').value
+    : '';
 
-    const prevDate = new Date(m.year,m.month-2,1);
-    const prevKey =
-      `${prevDate.getFullYear()}-${prevDate.getMonth()+1}`;
-
-    const originalPrev = months.find(x =>
-      `${x.year}-${x.month}`===prevKey
-    );
-
-    const prevData = originalPrev
-  ? originalPrev.data.filter(r =>
-      (!code || r.code===code) &&
-      (!dept || r.dept===dept) &&
-      (!brandSearch || r.brand.toLowerCase().includes(brandSearch))
+  return months
+    .filter(m => !selectedMonth ||
+      `${m.year}-${String(m.month).padStart(2,'0')}` === selectedMonth
     )
-  : [];
+    .map(m => {
+      const data = m.data.filter(r =>
+        (!code || r.code === code) &&
+        (!dept || r.dept === dept) &&
+        (!brandSearch || r.brand.toLowerCase().includes(brandSearch))
+      );
 
-    const prev = originalPrev
-      ? {...originalPrev,data:prevData}
-      : null;
+      const previousMonth = months.find(p =>
+        p.year === (m.month === 1 ? m.year - 1 : m.year) &&
+        p.month === (m.month === 1 ? 12 : m.month - 1)
+      );
 
-    return {
-      ...m,
-      data,
-      prev,
-      movement:compare(data,prevData)
-    };
-  });
+      const prevData = previousMonth
+        ? previousMonth.data.filter(r =>
+            (!code || r.code === code) &&
+            (!dept || r.dept === dept) &&
+            (!brandSearch || r.brand.toLowerCase().includes(brandSearch))
+          )
+        : [];
+
+      return {
+        ...m,
+        data,
+        prev: previousMonth || null,
+        movement: compare(data, prevData)
+      };
+    });
 }
 
-$('deptCodeFilter').addEventListener('change',render);
-$('deptNameFilter').addEventListener('change',render);
-$('brandQuickSearch').addEventListener('input',render);
-  
-$('resetDeptFilter').addEventListener('click',()=>{
-  $('deptCodeFilter').value='';
-  $('deptNameFilter').value='';
-  $('brandQuickSearch').value='';
-  render();
-});
 
   function findDataSheets(wb){
  const found=[];
