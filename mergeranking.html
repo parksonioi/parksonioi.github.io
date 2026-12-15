@@ -305,11 +305,11 @@ function getFilteredMonths(){
   const brandSearch = $('brandQuickSearch').value
   .trim().toLowerCase();
 
-  return months.map(m=>{
-    const data = m.data.filter(r =>
-      (!code || r.code===code) &&
-      (!dept || r.dept===dept)
-    );
+  const data = m.data.filter(r =>
+  (!code || r.code===code) &&
+  (!dept || r.dept===dept) &&
+  (!brandSearch || r.brand.toLowerCase().includes(brandSearch))
+);
 
     const prevDate = new Date(m.year,m.month-2,1);
     const prevKey =
@@ -320,11 +320,12 @@ function getFilteredMonths(){
     );
 
     const prevData = originalPrev
-      ? originalPrev.data.filter(r =>
-          (!code || r.code===code) &&
-          (!dept || r.dept===dept)
-        )
-      : [];
+  ? originalPrev.data.filter(r =>
+      (!code || r.code===code) &&
+      (!dept || r.dept===dept) &&
+      (!brandSearch || r.brand.toLowerCase().includes(brandSearch))
+    )
+  : [];
 
     const prev = originalPrev
       ? {...originalPrev,data:prevData}
@@ -346,6 +347,7 @@ $('brandQuickSearch').addEventListener('input',render);
 $('resetDeptFilter').addEventListener('click',()=>{
   $('deptCodeFilter').value='';
   $('deptNameFilter').value='';
+  $('brandQuickSearch').value='';
   render();
 });
 
