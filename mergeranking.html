@@ -260,7 +260,82 @@ function monthFromText(text){
 function yearFromText(text){const m=text.match(/20\d{2}/);return m?Number(m[0]):2026}
 function clean(v){return String(v??'').trim().replace(/\s+/g,' ')}
 function key(r){return [clean(r.code).toUpperCase(),clean(r.dept).toUpperCase(),clean(r.brand).toUpperCase()].join('|')}
-function findDataSheets(wb){
+
+function populateDepartmentFilters(){
+  const codeSelect = $('deptCodeFilter');
+  const nameSelect = $('deptNameFilter');
+
+  const oldCode = codeSelect.value;
+  const oldName = nameSelect.value;
+
+  const codes = [...new Set(
+    months.flatMap(m => m.data.map(r => r.code))
+  )].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+
+  const names = [...new Set(
+    months.flatMap(m => m.data.map(r => r.dept))
+  )].sort((a,b)=>a.localeCompare(b));
+
+  codeSelect.innerHTML =
+    '<option value="">All Dept Codes</option>' +
+    codes.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');
+
+  nameSelect.innerHTML =
+    '<option value="">All Dept Names</option>' +
+    names.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');
+
+  if(codes.includes(oldCode)) codeSelect.value=oldCode;
+  if(names.includes(oldName)) nameSelect.value=oldName;
+}
+
+function getFilteredMonths(){
+  const code = $('deptCodeFilter').value;
+  const dept = $('deptNameFilter').value;
+
+  return months.map(m=>{
+    const data = m.data.filter(r =>
+      (!code || r.code===code) &&
+      (!dept || r.dept===dept)
+    );
+
+    const prevDate = new Date(m.year,m.month-2,1);
+    const prevKey =
+      `${prevDate.getFullYear()}-${prevDate.getMonth()+1}`;
+
+    const originalPrev = months.find(x =>
+      `${x.year}-${x.month}`===prevKey
+    );
+
+    const prevData = originalPrev
+      ? originalPrev.data.filter(r =>
+          (!code || r.code===code) &&
+          (!dept || r.dept===dept)
+        )
+      : [];
+
+    const prev = originalPrev
+      ? {...originalPrev,data:prevData}
+      : null;
+
+    return {
+      ...m,
+      data,
+      prev,
+      movement:compare(data,prevData)
+    };
+  });
+}
+
+$('deptCodeFilter').addEventListener('change',render);
+$('deptNameFilter').addEventListener('change',render);
+
+$('resetDeptFilter').addEventListener('click',()=>{
+  $('deptCodeFilter').value='';
+  $('deptNameFilter').value='';
+  render();
+});
+
+  function findDataSheets(wb){
  const found=[];
  for(const name of wb.SheetNames){
   const ws=wb.Sheets[name], rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
