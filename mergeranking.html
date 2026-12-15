@@ -248,7 +248,7 @@ function loadMasterData() {
 
   const script = document.createElement('script');
   script.src = MASTER_API +
-    '?action=registry&callback=' + callbackName;
+    '?action=data&callback=' + callbackName;
 
   script.onerror = function() {
     $('status').textContent = 'Gagal menghubungi API. Cuba semula.';
