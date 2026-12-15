@@ -3,508 +3,298 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Brand List Merger & Movement Analyzer v5.3</title>
+<title>Parkson Brand Movement Center</title>
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <style>
-:root{--wine:#6f1838;--gold:#c8a45d;--ink:#29252a;--muted:#77717a;--bg:#f6f3f4;--line:#e7dfe3;--green:#16834a;--red:#c43b45}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Inter,Arial,sans-serif;color:var(--ink)}
-header{background:linear-gradient(120deg,#54132d,#84284a);color:#fff;padding:26px 18px}
-.wrap{max-width:1100px;margin:auto}h1{font-size:clamp(22px,4vw,32px);margin:0 0 7px}header p{margin:0;color:#f4dfe7}
-main{max-width:1100px;margin:22px auto;padding:0 14px}
-.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px;box-shadow:0 5px 18px #30101b0a}
-h2{font-size:18px;margin:0 0 12px;color:var(--wine)}
-.drop{border:2px dashed #c9a7b4;border-radius:13px;padding:26px;text-align:center;background:#fcf9fa}
-input[type=file]{max-width:100%;margin:12px 0}
-button{border:0;border-radius:10px;background:var(--wine);color:#fff;padding:12px 18px;font-weight:700;cursor:pointer}
-button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:#eee8eb;color:var(--wine)}
-.note{font-size:13px;color:var(--muted);line-height:1.55}
-#status{margin-top:12px;font-size:14px;white-space:pre-line}
-.filelist{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-top:12px}
-.file{padding:9px 11px;border:1px solid var(--line);border-radius:9px;font-size:13px;display:flex;justify-content:space-between;gap:8px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
-.metric{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fff}
-.metric small{display:block;color:var(--muted);font-weight:700;font-size:11px;letter-spacing:.05em}
-.metric strong{font-size:27px;display:block;margin-top:5px}
-.green{color:var(--green)}.red{color:var(--red)}.wine{color:var(--wine)}
-table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left}th{background:#f8f1f4;color:var(--wine)}
-.tablewrap{overflow:auto}.hidden{display:none}
-.searchbar{display:grid;grid-template-columns:minmax(180px,1fr) minmax(150px,220px);gap:10px;margin:12px 0}.searchbar input,.searchbar select{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}.resultcount{font-size:13px;color:var(--muted);margin:8px 0}.statuspill{display:inline-block;padding:4px 8px;border-radius:20px;font-size:11px;font-weight:700;background:#f1edf0;color:var(--wine)}.status-in,.status-returned{background:#eaf5ee;color:#16834a}.status-out,.status-possible{background:#fcebed;color:#c43b45}.status-active{background:#edf3fb;color:#315d91}.searchtable td{white-space:nowrap}.searchtable th{position:sticky;top:0}
-/* iOS-inspired compact controls and panels */
-:root{--wine:#70213f;--bg:#f4f2f5;--line:#e8e4ea;--muted:#777580;--green:#16834a;--red:#c43b45}
-body{background:linear-gradient(180deg,#f7f5f8 0%,#f0eef3 100%);font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}
-header{background:linear-gradient(125deg,#4e1730 0%,#79294c 58%,#9b4967 100%);padding:22px 16px;box-shadow:0 8px 24px #4e17301c}
-main{max-width:1040px;margin:16px auto;padding:0 12px}
-.panel{border:1px solid #ffffffb8;border-radius:21px;padding:16px;margin-bottom:12px;box-shadow:0 7px 24px #3420330c,0 1px 3px #34203308}
-.panel h2{font-size:17px;letter-spacing:-.02em;margin:0;color:#68203e}
-.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
-.panel-head h2{margin:0}
-button{border-radius:999px;padding:11px 17px;background:linear-gradient(135deg,#70213f,#91405f);box-shadow:0 4px 10px #70213f22;transition:transform .18s ease,box-shadow .18s ease,filter .18s ease;font-size:13px;letter-spacing:.01em}
-button:hover{filter:brightness(1.06);box-shadow:0 6px 14px #70213f2b}
-button:active{transform:scale(.97)}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #c8a45d80;outline-offset:2px}
-.secondary{background:#f0edf2;color:#6f2443;box-shadow:inset 0 0 0 1px #e4dce4}
-.drop{border:1.5px dashed #c6aab6;border-radius:17px;background:linear-gradient(145deg,#fcfafc,#f8f3f6);padding:22px}
-.metric{border:1px solid #ece7ed;border-radius:16px;padding:11px 13px;background:linear-gradient(145deg,#fff,#fbfafc)}
-.metric strong{font-size:24px}
-.searchbar{margin:10px 0;gap:8px}.searchbar input,.searchbar select{border:1px solid #e7e1e9;border-radius:13px;background:#fbfafc;padding:11px 13px;box-shadow:inset 0 1px 2px #30203008}
-#brandSearchPanel{margin-bottom:12px}
-#brandSearchPanel .note{margin-top:7px}
-#monthPanels>div{padding:9px 0!important}
-#monthPanels .cards{gap:7px!important;margin-top:7px!important}
-#monthPanels .metric{padding:8px 10px}
-#monthPanels .metric strong{font-size:20px;margin-top:2px}
-#monthPanels h3{font-size:14px}
-#monthPanels .note{font-size:12px}
-.collapsible-content{overflow:hidden;transition:max-height .28s ease,opacity .22s ease;opacity:1;max-height:5000px}
-.collapsible-content.is-collapsed{max-height:0;opacity:0;pointer-events:none}
-.toggle-btn{white-space:nowrap;min-width:92px;padding:9px 14px;font-size:12px;background:#f0edf2;color:#70213f;box-shadow:inset 0 0 0 1px #e5dce3}
-.searchtable{font-size:12px}.searchtable th,.searchtable td{padding:8px 9px}
-@media(max-width:600px){.searchbar{grid-template-columns:1fr}.panel{padding:13px;border-radius:18px}.panel-head{align-items:flex-start}.toggle-btn{padding:8px 12px}.metric strong{font-size:22px}header{padding:19px 15px}}
-footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 15px 30px}
-.dept-filterbar{
-.dept-filterbar{
-  display:grid;
-  grid-template-columns:0.8fr 1.5fr 1.5fr auto;
-  gap:8px;
-  margin-bottom:14px;
-  align-items:center;
+:root{
+  --wine:#641d38;--wine2:#842b4d;--gold:#c8a45d;--ink:#29232a;
+  --muted:#77717a;--bg:#f4f1f3;--line:#e8e0e5;--white:#fff;
+  --green:#18794e;--greenbg:#eaf5ee;--red:#b83b4b;--redbg:#fbecef;
+  --blue:#315f91;--bluebg:#edf3fb;--amber:#946516;--amberbg:#fbf3df;
 }
-
-.dept-filterbar select,
-.dept-filterbar input{
-  min-width:0;
-  width:100%;
-  box-sizing:border-box;
-  padding:11px 9px;
-  border:1px solid #e7e1e9;
-  border-radius:12px;
-  background:#fbfafc;
-  font:inherit;
-  color:var(--wine);
-}
-
-@media(max-width:600px){
-  .dept-filterbar{
-    grid-template-columns:0.8fr 1.2fr 1.5fr;
-  }
-
-  .dept-filterbar button{
-    grid-column:1/-1;
-  }
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(180deg,#f8f5f7,#f0edf1);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+header{background:linear-gradient(120deg,#481329,#70213f 58%,#914563);color:#fff;padding:22px 16px;box-shadow:0 8px 25px #4e173022}
+.wrap{max-width:1180px;margin:auto}
+.topline{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brandmark{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#e8d3dc;font-weight:800}
+h1{font-size:clamp(22px,4vw,32px);margin:6px 0}
+header p{margin:0;color:#f1dfe6;font-size:13px}
+main{max-width:1180px;margin:16px auto;padding:0 12px 30px}
+.panel{background:#fff;border:1px solid #ffffffc9;border-radius:19px;padding:16px;margin-bottom:13px;box-shadow:0 7px 24px #3420330c}
+.panelhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+h2{font-size:16px;color:var(--wine);margin:0}
+.eyebrow{font-size:10px;letter-spacing:.13em;text-transform:uppercase;font-weight:800;color:var(--gold)}
+.note{font-size:12px;line-height:1.5;color:var(--muted)}
+button,.button{border:0;border-radius:999px;padding:11px 16px;background:linear-gradient(135deg,var(--wine),var(--wine2));color:#fff;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 4px 11px #70213f22}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.secondary{background:#f1edf0;color:var(--wine);box-shadow:inset 0 0 0 1px #e5dce2}
+button.gold{background:linear-gradient(135deg,#a77d32,#d2b36e);color:#2e2110}
+input,select{width:100%;min-width:0;border:1px solid var(--line);border-radius:12px;padding:12px 13px;background:#fcfafb;color:var(--ink);font:inherit;font-size:13px;outline:none}
+input:focus,select:focus{border-color:var(--gold);box-shadow:0 0 0 3px #c8a45d22}
+label{display:block;font-size:11px;font-weight:800;color:var(--wine);margin-bottom:6px}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px}
+.span-12{grid-column:span 12}.span-8{grid-column:span 8}.span-6{grid-column:span 6}.span-4{grid-column:span 4}.span-3{grid-column:span 3}
+.uploadbox{border:1.5px dashed #c8aab6;border-radius:15px;padding:15px;background:linear-gradient(145deg,#fdfbfc,#f8f2f5)}
+.uploadrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.uploadrow input{flex:1;min-width:210px}
+.filelist{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.filetag{font-size:11px;background:#f4eef1;color:var(--wine);padding:6px 9px;border-radius:9px;max-width:100%;overflow-wrap:anywhere}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#status{white-space:pre-line;margin-top:9px;font-size:12px;color:var(--muted)}
+.searchhero{background:linear-gradient(120deg,#fff,#fcf8fa);border:1px solid #eadfe5;border-radius:16px;padding:14px}
+.searchinput{font-size:17px!important;font-weight:650;padding:15px!important}
+.searchhint{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
+.chip{font-size:10px;font-weight:800;padding:5px 8px;border-radius:99px;background:#f2edf0;color:var(--wine)}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+.kpi{background:linear-gradient(145deg,#fff,#fbf9fb);border:1px solid var(--line);border-radius:14px;padding:12px}
+.kpi small{display:block;color:var(--muted);font-size:9px;letter-spacing:.08em;font-weight:850}
+.kpi strong{display:block;font-size:24px;margin-top:5px;color:var(--wine)}
+.kpi.active strong{color:var(--green)}.kpi.returned strong{color:var(--blue)}.kpi.possible strong{color:var(--red)}
+.toolbar{display:grid;grid-template-columns:minmax(0,1fr) 190px 145px;gap:8px;margin:12px 0}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:12px;min-width:650px}
+th,td{padding:10px 11px;text-align:left;border-bottom:1px solid #eee8ec;white-space:nowrap}
+th{position:sticky;top:0;background:#f7f0f3;color:var(--wine);font-size:10px;letter-spacing:.05em;z-index:1}
+tbody tr:hover{background:#fcf8fa}
+.pill{display:inline-block;border-radius:99px;padding:5px 8px;font-size:9px;font-weight:850;letter-spacing:.03em}
+.pill-active{background:var(--greenbg);color:var(--green)}
+.pill-returned{background:var(--bluebg);color:var(--blue)}
+.pill-possible{background:var(--redbg);color:var(--red)}
+.pill-gap{background:var(--amberbg);color:var(--amber)}
+.pill-neutral{background:#f0edf0;color:#625b63}
+.empty{text-align:center;padding:30px 12px;color:var(--muted);font-size:13px}
+.pagination{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px}
+footer{text-align:center;padding:8px 12px 25px;color:#928a91;font-size:10px}
+.hidden{display:none!important}
+@media(max-width:760px){
+ main{margin-top:11px}.panel{padding:13px;border-radius:16px}
+ .span-8,.span-6,.span-4,.span-3{grid-column:span 12}
+ .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .kpi:first-child{grid-column:span 2}
+ .toolbar{grid-template-columns:1fr 1fr}.toolbar input{grid-column:1/-1}
+ .panelhead{align-items:flex-start}
 }
 </style>
 </head>
 <body>
-<header><div class="wrap"><h1>Brand List · Merge & Movement Analyzer</h1><p>Gabungkan fail bulanan dan analisis Brand IN & Brand OUT.</p></div></header>
+<header><div class="wrap">
+ <div class="topline"><div class="brandmark">PARKSON · ISR MULTI DEPT</div><div class="brandmark">BRAND INTELLIGENCE</div></div>
+ <h1>Brand Movement Center</h1>
+ <p>All-month brand search · Department insights · Excel merge & export</p>
+</div></header>
 <main>
-<section class="panel">
-<h2>1. Upload Excel bulanan</h2>
-<div class="drop">
-<strong>Pilih semua fail Excel Brand List</strong><br>
-<input id="files" type="file" accept=".xlsx,.xls" multiple>
-<div class="note">Boleh upload beberapa fail, atau satu workbook yang mempunyai beberapa sheet bulanan (Jan hingga Dis). Sistem membaca semua sheet yang mempunyai header A:C DEPT CODE, DEPT NAME, BRAND, termasuk sheet bulan yang tiada rekod. Perbandingan dibuat mengikut bulan kalendar.</div>
-</div>
-<div id="filelist" class="filelist"></div>
-<div style="margin-top:15px;display:flex;gap:9px;flex-wrap:wrap">
-<button id="loadMaster" type="button">LOAD MASTER DATA</button>
-<button id="analyze" disabled>MERGE EXCEL & DOWNLOAD</button>
-</div>
-<div id="status" class="note"></div>
-</section>
-<section id="brandSearchPanel" class="panel hidden">
-<div class="panel-head"><h2>2. Brand Search · All Months</h2></div>
-<div class="note">Cari nama brand dalam semua bulan yang dimuat naik. Boleh tapis mengikut status terkini, dan lihat sejarah setiap department.</div>
-<div class="searchbar">
- <input id="brandQuery" type="search" placeholder="Taip nama brand untuk mencari...">
- <select id="statusFilter"><option value="ALL">Semua status</option><option>ACTIVE</option><option>IN</option><option>RETURNED</option><option>MISSING 1 MONTH</option><option>POSSIBLE OUT</option><option>PRESENT AFTER GAP</option><option>BASELINE</option></select>
-</div>
-<div id="brandSearchCount" class="resultcount">Masukkan nama brand untuk mula mencari.</div>
-<div class="tablewrap"><table id="brandSearchTable" class="searchtable"></table></div>
-</section>
-<section id="results" class="panel hidden">
-<div class="dept-filterbar">
-  <select id="deptCodeFilter">
-    <option value="">All Codes</option>
-  </select>
-
-  <select id="deptNameFilter">
-    <option value="">All Depts</option>
-  </select>
-
-  <input
-    type="search"
-    id="brandQuickSearch"
-    placeholder="Search brand..."
-  >
-
-  <button id="resetDeptFilter" type="button">
-    RESET
-  </button>
-</div>
-<div class="panel-head"><h2>3. Yearly overview</h2><button id="toggleYear" class="toggle-btn" type="button" aria-expanded="true">Hide view</button></div>
-<div id="yearContent" class="collapsible-content"><div id="yearcards" class="cards"></div>
-<div class="tablewrap" style="margin-top:12px"><table id="yearTable"></table></div></div>
-</section>
-<section id="monthResults" class="panel hidden">
-<div class="panel-head"><h2>4. Monthly comparison</h2><button id="toggleMonth" class="toggle-btn" type="button" aria-expanded="true">Hide view</button></div>
-<div id="monthContent" class="collapsible-content">
-
-  <div style="margin-bottom:12px">
-    <label for="monthSelect" style="display:block;font-size:12px;font-weight:700;color:var(--wine);margin-bottom:6px">
-      SELECT MONTH TO ANALYZE
-    </label>
-
-    <select id="monthSelect" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fbfafc;font:inherit;color:var(--wine)">
-      <option value="">Loading months...</option>
-    </select>
-
-    <div class="note" style="margin-top:6px">
-      Perbandingan automatik dengan bulan sebelumnya.
+ <section class="panel">
+  <div class="panelhead"><div><div class="eyebrow">Data source</div><h2>Load Master Data / Browse Excel</h2></div><span class="chip" id="sourceBadge">Belum dimuat</span></div>
+  <div class="grid">
+   <div class="span-6">
+    <div class="uploadbox">
+     <label>Browse monthly Excel files</label>
+     <div class="uploadrow"><input id="files" type="file" accept=".xlsx,.xls" multiple></div>
+     <div class="note">Pilih beberapa fail bulanan atau satu workbook yang mengandungi beberapa sheet. Header mesti berada dalam tiga kolum pertama: DEPT CODE, DEPT NAME, BRAND.</div>
+     <div id="filelist" class="filelist"></div>
+     <div class="actions"><button id="mergeBtn" disabled>MERGE EXCEL & DOWNLOAD</button></div>
     </div>
+   </div>
+   <div class="span-6">
+    <div class="uploadbox">
+     <label>Connect to BrandListMaster</label>
+     <div class="note">Ambil senarai brand unik dan sejarah bulanan daripada Google Apps Script. Data master digunakan untuk carian semua bulan.</div>
+     <div class="actions"><button id="loadMaster">LOAD MASTER DATA</button><button class="secondary" id="clearBtn">CLEAR VIEW</button></div>
+     <div id="status">Pilih Load Master Data atau browse fail Excel.</div>
+    </div>
+   </div>
   </div>
+ </section>
 
-  <div id="monthPanels"></div>
-</div>
-
-</section>
+ <section class="panel">
+  <div class="panelhead"><div><div class="eyebrow">Smart search</div><h2>Brand Search · All Months</h2></div><span class="chip" id="monthChip">All available months</span></div>
+  <div class="searchhero">
+   <label for="searchBox">Search Department Code, Department Name or Brand Name</label>
+   <input class="searchinput" id="searchBox" type="search" placeholder="Contoh: 44  /  LADIES CONTEMPORARY  /  NICOLE">
+   <div class="searchhint"><span class="chip">44 = semua brand Dept 44</span><span class="chip">NICOLE = cari nama brand</span><span class="chip">Boleh taip nama department</span></div>
+  </div>
+  <div class="kpis" style="margin-top:12px">
+   <div class="kpi"><small>UNIQUE BRANDS</small><strong id="kTotal">—</strong></div>
+   <div class="kpi active"><small>ACTIVE</small><strong id="kActive">—</strong></div>
+   <div class="kpi returned"><small>RETURNED</small><strong id="kReturned">—</strong></div>
+   <div class="kpi possible"><small>POSSIBLE OUT</small><strong id="kPossible">—</strong></div>
+   <div class="kpi"><small>NO RECORD / OTHER</small><strong id="kOther">—</strong></div>
+  </div>
+  <div class="toolbar">
+   <input id="secondarySearch" type="search" placeholder="Refine search (optional)...">
+   <select id="monthFilter"><option value="LATEST">Latest month status</option><option value="ALL">All-month history view</option></select>
+   <select id="statusFilter"><option value="ALL">All statuses</option><option>ACTIVE</option><option>RETURNED</option><option>POSSIBLE OUT</option><option>NO RECORD</option><option>IN</option><option>BASELINE</option></select>
+  </div>
+  <div class="note" id="resultCount">Load master data or browse Excel to begin.</div>
+  <div class="tablewrap" style="margin-top:8px">
+   <table id="resultsTable"><thead><tr><th>DEPT CODE</th><th>DEPT NAME</th><th>BRAND NAME</th><th>LATEST STATUS</th><th>FIRST SEEN</th><th>LAST SEEN</th><th>MONTHS PRESENT</th></tr></thead><tbody><tr><td colspan="7" class="empty">No data loaded yet.</td></tr></tbody></table>
+  </div>
+  <div class="pagination"><span class="note" id="pageInfo">—</span><div class="actions" style="margin:0"><button class="secondary" id="prevPage">PREVIOUS</button><button class="secondary" id="nextPage">NEXT</button></div></div>
+ </section>
+ <section class="panel">
+  <div class="panelhead"><div><div class="eyebrow">Data notes</div><h2>Status interpretation</h2></div></div>
+  <div class="grid">
+   <div class="span-3"><span class="pill pill-active">ACTIVE</span><p class="note">Ada rekod dalam bulan terkini dan bulan kalendar sebelumnya.</p></div>
+   <div class="span-3"><span class="pill pill-returned">RETURNED</span><p class="note">Muncul semula selepas sekurang-kurangnya satu bulan tanpa rekod.</p></div>
+   <div class="span-3"><span class="pill pill-possible">POSSIBLE OUT</span><p class="note">Tiada rekod sekurang-kurangnya dua bulan berturut-turut. Bukan bukti kaunter tutup.</p></div>
+   <div class="span-3"><span class="pill pill-neutral">NO RECORD / OTHER</span><p class="note">Tiada rekod terkini atau data belum mencukupi untuk kesimpulan lain.</p></div>
+  </div>
+  <p class="note">Nota penting: fail Brand List berdasarkan rekod jualan. Ketiadaan brand dalam sesuatu bulan bermaksud tiada rekod dalam fail bulan itu; ia tidak semestinya bermaksud jualan sifar atau kaunter telah ditutup.</p>
+ </section>
 </main>
-<footer>Brand List Merger · Local browser processing · SheetJS</footer>
+<footer>Parkson Brand Movement Center · Excel processing runs in your browser</footer>
+
 <script>
+const $ = id => document.getElementById(id);
+const MASTER_API = 'https://script.google.com/macros/s/AKfycbzcIqKP27k1CmG51taM-Ih3eIsmdXYJRSndgfnTIyIQsPgISDvP8Ft6St4R2oqshj06/exec';
+const PAGE_SIZE = 50;
+let months = [];
+let registryRows = [];
+let searchRows = [];
+let page = 0;
+let sourceMode = '';
+let latestMonthKey = '';
+let selectedFiles = [];
 
-const $=id=>document.getElementById(id);
-let months=[];
-let visibleMonths=[];
-
-const MASTER_API =
-'https://script.google.com/macros/s/AKfycbzcIqKP27k1CmG51taM-Ih3eIsmdXYJRSndgfnTIyIQsPgISDvP8Ft6St4R2oqshj06/exec';
-
-
-function fetchBrandAPI(params) {
-  return new Promise((resolve, reject) => {
-    const callbackName = 'brandAPI_' +
-      Date.now() + '_' +
-      Math.floor(Math.random() * 10000);
-
-    const query = new URLSearchParams({
-      ...params,
-      callback: callbackName
-    });
-
-    const script = document.createElement('script');
-
-    window[callbackName] = function(result) {
-      delete window[callbackName];
-      script.remove();
-
-      if (result && result.success) {
-        resolve(result);
-      } else {
-        reject(new Error(
-          result?.message || 'API gagal mengambil data.'
-        ));
-      }
-    };
-
-    script.onerror = function() {
-      delete window[callbackName];
-      script.remove();
-      reject(new Error('Tidak dapat menghubungi Google Apps Script.'));
-    };
-
-    script.src = MASTER_API + '?' + query.toString();
-    document.body.appendChild(script);
-  });
-}
-
-  
-function loadMasterData() {
-  $('loadMaster').disabled = true;
-  $('status').textContent = 'Sedang mengambil data BrandListMaster...';
-
-  const callbackName = 'receiveMasterData';
-
-  window[callbackName] = function(result) {
-    try {
-      if (!result || !result.success) {
-        throw new Error(result?.message || 'API gagal membaca data.');
-      }
-
-      const registry = result.monthRegistry.slice(1);
-      const records = result.brandData.slice(1);
-
-      const monthMap = new Map();
-
-      registry.forEach(row => {
-        const key = clean(row[0]);
-        if (!key) return;
-
-        const [year, month] = key.split('-').map(Number);
-        if (!year || !month) return;
-
-        monthMap.set(key, {
-          year,
-          month,
-          label: row[1],
-          data: []
-        });
-      });
-
-      records.forEach(row => {
-        const item = monthMap.get(clean(row[0]));
-        if (!item) return;
-
-        const brand = {
-          code: clean(row[2]),
-          dept: clean(row[3]),
-          brand: clean(row[4])
-        };
-
-        if (brand.code && brand.dept && brand.brand) {
-          item.data.push(brand);
-        }
-      });
-
-      months = [...monthMap.values()]
-        .sort((a,b) => a.year-b.year || a.month-b.month);
-
-      // Elakkan rekod berganda bagi brand yang sama dalam bulan sama.
-      months.forEach(m => {
-        const unique = new Map();
-
-async function loadMasterData() {
-  const btn = $('loadMaster');
-
-  btn.disabled = true;
-  $('status').textContent = 'Sedang mengambil senarai bulan...';
-
-  try {
-    // 1. Ambil senarai registry dan bulan
-    const result = await fetchBrandAPI({
-      action: 'registry'
-    });
-
-    if (!result.success) {
-      throw new Error('Gagal membaca registry.');
-    }
-
-    window.masterRegistry = result.registry.slice(1);
-
-    const monthRows = result.monthRegistry.slice(1);
-
-    // 2. Bina senarai bulan
-    months = monthRows
-      .map(row => {
-        const key = clean(row[0]);
-        if (!/^\d{4}-\d{2}$/.test(key)) return null;
-
-        const [year, month] = key.split('-').map(Number);
-
-        return {
-          year,
-          month,
-          label: row[1],
-          data: [],
-          prev: null,
-          movement: null
-        };
-      })
-      .filter(Boolean)
-      .sort((a, b) =>
-        a.year - b.year || a.month - b.month
-      );
-
-    if (!months.length) {
-      throw new Error('Tiada rekod bulan dijumpai.');
-    }
-
-    // 3. Isi dropdown
-    const selector = $('monthSelect');
-
-    selector.innerHTML = months
-      .slice()
-      .reverse()
-      .map(m => {
-        const key = `${m.year}-${String(m.month).padStart(2, '0')}`;
-        return `<option value="${key}">${esc(m.label)}</option>`;
-      })
-      .join('');
-
-    // 4. Pilih bulan terkini secara automatik
-    selector.value = `${months[months.length - 1].year}-${String(months[months.length - 1].month).padStart(2, '0')}`;
-
-    // 5. Muatkan data bulan dipilih
-    await loadSelectedMonth();
-
-    // 6. Apabila pengguna memilih bulan lain
-    selector.onchange = loadSelectedMonth;
-
-    $('status').textContent =
-      `Berjaya! ${window.masterRegistry.length} brand unik · ${months.length} bulan tersedia.`;
-
-  } catch (error) {
-    console.error(error);
-    $('status').textContent = 'Ralat: ' + error.message;
-  } finally {
-    btn.disabled = false;
-  }
-}
-
-
-async function loadSelectedMonth() {
-  const selector = $('monthSelect');
-  const selectedKey = selector.value;
-
-  if (!selectedKey) return;
-
-  const selectedIndex = months.findIndex(m =>
-    `${m.year}-${String(m.month).padStart(2, '0')}` === selectedKey
-  );
-
-  if (selectedIndex < 0) return;
-
-  const current = months[selectedIndex];
-
-  const previous = selectedIndex > 0
-    ? months[selectedIndex - 1]
-    : null;
-
-  $('status').textContent =
-    `Sedang mengambil data ${current.label}...`;
-
-  const requests = [
-    fetchBrandAPI({
-      action: 'history',
-      month: selectedKey
-    })
-  ];
-
-  if (previous) {
-    const previousKey =
-      `${previous.year}-${String(previous.month).padStart(2, '0')}`;
-
-    requests.push(
-      fetchBrandAPI({
-        action: 'history',
-        month: previousKey
-      })
-    );
-  }
-
-  const results = await Promise.all(requests);
-
-  function convertRows(rows) {
-    return rows.map(row => ({
-      code: clean(row[2]),
-      dept: clean(row[3]),
-      brand: clean(row[4])
-    })).filter(r => r.code && r.dept && r.brand);
-  }
-
-  current.data = convertRows(results[0].data);
-
-  if (previous) {
-    previous.data = convertRows(results[1].data);
-  }
-
-  current.prev = previous;
-
-  $('status').textContent =
-    `${current.label}: ${current.data.length} rekod dimuatkan.`;
-
-  render();
-}
-
-
-const monthMap={january:1,jan:1,february:2,feb:2,march:3,mar:3,april:4,apr:4,may:5,june:6,jun:6,july:7,jul:7,august:8,aug:8,september:9,sep:9,october:10,oct:10,november:11,nov:11,december:12,dec:12};
-function monthFromText(text){
- const s=text.toLowerCase();
- for(const [name,n] of Object.entries(monthMap)) if(new RegExp('(^|[^a-z])'+name+'([^a-z]|$)').test(s)) return n;
- return 0;
-}
-function yearFromText(text){const m=text.match(/20\d{2}/);return m?Number(m[0]):2026}
+const monthNames = ['','January','February','March','April','May','June','July','August','September','October','November','December'];
+const monthMap = {january:1,jan:1,february:2,feb:2,march:3,mar:3,april:4,apr:4,may:5,june:6,jun:6,july:7,jul:7,august:8,aug:8,september:9,sep:9,october:10,oct:10,november:11,nov:11,december:12,dec:12};
 function clean(v){return String(v??'').trim().replace(/\s+/g,' ')}
-function key(r){return [clean(r.code).toUpperCase(),clean(r.dept).toUpperCase(),clean(r.brand).toUpperCase()].join('|')}
-
-function populateDepartmentFilters(){
-  const codeSelect = $('deptCodeFilter');
-  const nameSelect = $('deptNameFilter');
-
-  const oldCode = codeSelect.value;
-  const oldName = nameSelect.value;
-
-  const codes = [...new Set(
-    months.flatMap(m => m.data.map(r => r.code))
-  )].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
-
-  const names = [...new Set(
-    months.flatMap(m => m.data.map(r => r.dept))
-  )].sort((a,b)=>a.localeCompare(b));
-
-  codeSelect.innerHTML =
-    '<option value="">All Dept Codes</option>' +
-    codes.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');
-
-  nameSelect.innerHTML =
-    '<option value="">All Dept Names</option>' +
-    names.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');
-
-  if(codes.includes(oldCode)) codeSelect.value=oldCode;
-  if(names.includes(oldName)) nameSelect.value=oldName;
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function monthKey(m){return `${m.year}-${String(m.month).padStart(2,'0')}`}
+function monthLabel(k){const [y,m]=k.split('-').map(Number);return `${monthNames[m]} ${y}`}
+function monthFromText(s){s=String(s).toLowerCase();for(const [n,v] of Object.entries(monthMap)){if(new RegExp('(^|[^a-z])'+n+'([^a-z]|$)').test(s))return v}return 0}
+function yearFromText(s){const m=String(s).match(/20\d{2}/);return m?Number(m[0]):new Date().getFullYear()}
+function recordKey(r){return `${clean(r.code).toUpperCase()}|${clean(r.brand).toUpperCase()}`}
+function setStatus(msg){$('status').textContent=msg}
+function fetchBrandAPI(params){
+ return new Promise((resolve,reject)=>{
+  const cb='brandcb_'+Date.now()+'_'+Math.floor(Math.random()*100000);
+  const script=document.createElement('script');
+  const query=new URLSearchParams({...params,callback:cb});
+  window[cb]=result=>{delete window[cb];script.remove();if(result&&result.success)resolve(result);else reject(new Error(result?.message||'API returned an error'))};
+  script.onerror=()=>{delete window[cb];script.remove();reject(new Error('Tidak dapat menghubungi Apps Script API'))};
+  script.src=MASTER_API+'?'+query.toString();document.body.appendChild(script);
+ });
 }
-
-
-function getFilteredMonths(){
-  const code = $('deptCodeFilter').value;
-  const dept = $('deptNameFilter').value;
-  const brandSearch = $('brandQuickSearch').value
-    .trim()
-    .toLowerCase();
-
-  const selectedMonth = $('monthSelect')
-    ? $('monthSelect').value
-    : '';
-
-  return months
-    .filter(m => !selectedMonth ||
-      `${m.year}-${String(m.month).padStart(2,'0')}` === selectedMonth
-    )
-    .map(m => {
-      const data = m.data.filter(r =>
-        (!code || r.code === code) &&
-        (!dept || r.dept === dept) &&
-        (!brandSearch || r.brand.toLowerCase().includes(brandSearch))
-      );
-
-      const previousMonth = months.find(p =>
-        p.year === (m.month === 1 ? m.year - 1 : m.year) &&
-        p.month === (m.month === 1 ? 12 : m.month - 1)
-      );
-
-      const prevData = previousMonth
-        ? previousMonth.data.filter(r =>
-            (!code || r.code === code) &&
-            (!dept || r.dept === dept) &&
-            (!brandSearch || r.brand.toLowerCase().includes(brandSearch))
-          )
-        : [];
-
-      return {
-        ...m,
-        data,
-        prev: previousMonth || null,
-        movement: compare(data, prevData)
-      };
-    });
+function uniqueMonthRecords(rows){
+ const map=new Map();
+ rows.forEach(r=>{if(r.code&&r.dept&&r.brand)map.set(recordKey(r),r)});
+ return [...map.values()];
 }
-
-
-  function findDataSheets(wb){
+async function loadMasterData(){
+ const btn=$('loadMaster');btn.disabled=true;setStatus('Mengambil registry dan senarai bulan...');
+ try{
+  const result=await fetchBrandAPI({action:'registry'});
+  registryRows=(result.registry||[]).slice(1).map(r=>({code:clean(r[0]),dept:clean(r[1]),brand:clean(r[2]),first:clean(r[3]),last:clean(r[4]),count:Number(r[5])||0}));
+  const monthMapByKey=new Map();
+  (result.monthRegistry||[]).slice(1).forEach(r=>{
+   const k=clean(r[0]);if(!/^\d{4}-\d{2}$/.test(k))return;
+   const [year,month]=k.split('-').map(Number);
+   monthMapByKey.set(k,{year,month,label:clean(r[1])||monthLabel(k),data:[]});
+  });
+  months=[...monthMapByKey.values()].sort((a,b)=>a.year-b.year||a.month-b.month);
+  if(!months.length)throw new Error('MonthRegistry kosong atau format bulan tidak sah.');
+  setStatus(`Registry ${registryRows.length} brand unik · sedang memuatkan ${months.length} bulan...`);
+  let completed=0;
+  const concurrency=5;
+  for(let i=0;i<months.length;i+=concurrency){
+   const batch=months.slice(i,i+concurrency);
+   const res=await Promise.all(batch.map(m=>fetchBrandAPI({action:'history',month:monthKey(m)})));
+   res.forEach((payload,j)=>{
+    batch[j].data=uniqueMonthRecords((payload.data||[]).map(r=>({code:clean(r[2]),dept:clean(r[3]),brand:clean(r[4])})));
+   });
+   completed+=batch.length;setStatus(`Memuatkan sejarah bulan... ${completed}/${months.length}`);
+  }
+  latestMonthKey=monthKey(months[months.length-1]);
+  sourceMode='api';$('sourceBadge').textContent='MASTER DATA';$('monthChip').textContent=monthLabel(latestMonthKey);
+  buildSearchRowsFromRegistry();
+  setStatus(`Berjaya: ${registryRows.length} brand unik · ${months.length} bulan dimuatkan.`);
+  renderResults();
+ }catch(err){console.error(err);setStatus('Ralat: '+err.message)}
+ finally{btn.disabled=false}
+}
+function buildSearchRowsFromRegistry(){
+ const keys=months.map(monthKey);
+ const byBrand=new Map();
+ months.forEach(m=>m.data.forEach(r=>{
+  const k=recordKey(r);if(!byBrand.has(k))byBrand.set(k,{code:r.code,dept:r.dept,brand:r.brand,present:new Set()});
+  byBrand.get(k).present.add(monthKey(m));
+ }));
+ searchRows=registryRows.map(r=>{
+  const k=recordKey(r),hist=byBrand.get(k),present=hist?hist.present:new Set();
+  let latest='NO RECORD';
+  const lastIndex=keys.length-1,prevKey=lastIndex>0?keys[lastIndex-1]:'';
+  if(present.has(latestMonthKey)){
+   if(prevKey&&present.has(prevKey))latest='ACTIVE';
+   else latest=([...present].some(x=>x<latestMonthKey))?'RETURNED':'IN';
+  }else{
+   let absent=0;for(let i=keys.length-1;i>=0&&!present.has(keys[i]);i--)absent++;
+   if(absent>=2&&present.size)latest='POSSIBLE OUT';
+  }
+  return {...r,latest,present:[...present].sort(),firstSeen:r.first||'',lastSeen:r.last||'',monthsPresent:r.count||present.size};
+ });
+}
+function buildSearchRowsFromMonths(){
+ const all=new Map();
+ months.forEach(m=>m.data.forEach(r=>{
+  const k=recordKey(r);if(!all.has(k))all.set(k,{code:r.code,dept:r.dept,brand:r.brand,present:[]});
+  all.get(k).present.push(monthKey(m));
+ }));
+ searchRows=[...all.values()].map(r=>{
+  const present=[...new Set(r.present)].sort(),last=present[present.length-1],idx=months.findIndex(m=>monthKey(m)===latestMonthKey);
+  let latest='NO RECORD';
+  if(present.includes(latestMonthKey)){
+   const prev=idx>0?monthKey(months[idx-1]):'';
+   latest=prev&&present.includes(prev)?'ACTIVE':(present.length>1?'RETURNED':'IN');
+  }else{
+   const recent=months.slice(-2).map(monthKey);
+   if(recent.length===2&&recent.every(k=>!present.includes(k))&&present.length)latest='POSSIBLE OUT';
+  }
+  return {...r,latest,firstSeen:present[0]||'',lastSeen:last||'',monthsPresent:present.length};
+ });
+}
+function statusClass(s){
+ if(s==='ACTIVE'||s==='IN')return 'pill-active';
+ if(s==='RETURNED')return 'pill-returned';
+ if(s==='POSSIBLE OUT')return 'pill-possible';
+ if(s==='MISSING 1 MONTH')return 'pill-gap';
+ return 'pill-neutral';
+}
+function matchesQuery(r,q){
+ if(!q)return true;
+ const terms=q.toLowerCase().split(/\s+/).filter(Boolean);
+ const hay=[r.code,r.dept,r.brand].join(' ').toLowerCase();
+ return terms.every(t=>hay.includes(t));
+}
+function renderResults(){
+ const q=clean($('searchBox').value),q2=clean($('secondarySearch').value);
+ const status=$('statusFilter').value;
+ const monthMode=$('monthFilter').value;
+ let found=searchRows.filter(r=>matchesQuery(r,q)&&matchesQuery(r,q2)&&(status==='ALL'||r.latest===status));
+ if(monthMode==='ALL'&&q){
+  // The all-month mode keeps the same unique-brand rows and exposes first/last presence in the table.
+ }
+ found.sort((a,b)=>a.code.localeCompare(b.code,undefined,{numeric:true})||a.brand.localeCompare(b.brand));
+ const total=found.length;
+ const counts={ACTIVE:0,RETURNED:0,POSSIBLEOUT:0,OTHER:0};
+ found.forEach(r=>{if(r.latest==='ACTIVE')counts.ACTIVE++;else if(r.latest==='RETURNED')counts.RETURNED++;else if(r.latest==='POSSIBLE OUT')counts.POSSIBLEOUT++;else counts.OTHER++});
+ $('kTotal').textContent=total.toLocaleString();$('kActive').textContent=counts.ACTIVE.toLocaleString();$('kReturned').textContent=counts.RETURNED.toLocaleString();$('kPossible').textContent=counts.POSSIBLEOUT.toLocaleString();$('kOther').textContent=counts.OTHER.toLocaleString();
+ $('resultCount').textContent=`${total.toLocaleString()} brand/dept ditemui · ${months.length} bulan dianalisis${q?' · Carian: '+q:''}`;
+ const pages=Math.max(1,Math.ceil(total/PAGE_SIZE));page=Math.min(page,pages-1);
+ const slice=found.slice(page*PAGE_SIZE,(page+1)*PAGE_SIZE);
+ $('resultsTable').innerHTML='<thead><tr><th>DEPT CODE</th><th>DEPT NAME</th><th>BRAND NAME</th><th>LATEST STATUS</th><th>FIRST SEEN</th><th>LAST SEEN</th><th>MONTHS PRESENT</th></tr></thead><tbody>'+
+ (slice.length?slice.map(r=>`<tr><td><b>${esc(r.code)}</b></td><td>${esc(r.dept)}</td><td><b>${esc(r.brand)}</b></td><td><span class="pill ${statusClass(r.latest)}">${esc(r.latest)}</span></td><td>${esc(r.firstSeen||'—')}</td><td>${esc(r.lastSeen||'—')}</td><td>${Number(r.monthsPresent)||0}</td></tr>`).join(''):'<tr><td colspan="7" class="empty">Tiada brand ditemui. Cuba kata carian lain.</td></tr>')+'</tbody>';
+ $('pageInfo').textContent=`Page ${page+1} / ${pages} · Paparan ${slice.length} daripada ${total}`;
+ $('prevPage').disabled=page<=0;$('nextPage').disabled=page>=pages-1;
+}
+function findDataSheets(wb){
  const found=[];
  for(const name of wb.SheetNames){
-  const ws=wb.Sheets[name], rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
-  for(let i=0;i<Math.min(rows.length,15);i++){
+  const rows=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:''});
+  for(let i=0;i<Math.min(rows.length,20);i++){
    const h=rows[i].slice(0,3).map(x=>clean(x).toUpperCase());
-   if(h[0]==='DEPT CODE'&&h[1]==='DEPT NAME'&&h[2]==='BRAND'){
+   if(h[0]==='DEPT CODE'&&h[1]==='DEPT NAME'&&(h[2]==='BRAND'||h[2]==='BRAND NAME')){
     const data=rows.slice(i+1).map(r=>({code:clean(r[0]),dept:clean(r[1]),brand:clean(r[2])})).filter(r=>r.code&&r.dept&&r.brand);
     found.push({name,data});break;
    }
@@ -512,313 +302,109 @@ function getFilteredMonths(){
  }
  return found;
 }
-function compare(curr,prev){
- const p=new Map((prev||[]).map(r=>[key(r),r]));
- const c=new Map(curr.map(r=>[key(r),r]));
- const ins=curr.filter(r=>!p.has(key(r)));
- const outs=(prev||[]).filter(r=>!c.has(key(r)));
- const same=curr.filter(r=>p.has(key(r)));
- return {ins,outs,same};
-}
-function sortRows(a){return [...a].sort((x,y)=>x.code.localeCompare(y.code,undefined,{numeric:true})||x.brand.localeCompare(y.brand))}
 $('files').addEventListener('change',()=>{
- const fs=[...$('files').files];
- $('filelist').innerHTML=fs.map(f=>`<div class="file"><span>${f.name}</span><b>${(f.size/1024).toFixed(0)} KB</b></div>`).join('');
- $('analyze').disabled=!fs.length;
- $('status').textContent=fs.length?`${fs.length} fail dipilih. Tekan MERGE EXCEL & DOWNLOAD.`:'';
+ selectedFiles=[...$('files').files];
+ $('filelist').innerHTML=selectedFiles.map(f=>`<span class="filetag">${esc(f.name)} · ${(f.size/1024).toFixed(0)} KB</span>`).join('');
+ $('mergeBtn').disabled=!selectedFiles.length;
+ setStatus(selectedFiles.length?`${selectedFiles.length} fail dipilih. Tekan Merge Excel & Download.`:'');
 });
-$('analyze').addEventListener('click',async()=>{
- $('analyze').disabled=true;$('status').textContent='Sedang membaca fail Excel...';
+$('mergeBtn').addEventListener('click',async()=>{
+ const btn=$('mergeBtn');btn.disabled=true;setStatus('Membaca fail Excel...');
  try{
   const parsed=[];
-  for(const file of [...$('files').files]){
+  for(const file of selectedFiles){
    const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});
-   const foundSheets=findDataSheets(wb);
-   if(!foundSheets.length){parsed.push({file:file.name,skip:true,reason:'Tiada sheet dengan header A:C yang sah'});continue}
-   for(const found of foundSheets){
-    const label=file.name+' '+found.name;
-    const month=monthFromText(label),year=yearFromText(label);
-    if(!month) {parsed.push({file:file.name+' / '+found.name,skip:true,reason:'Nama bulan tidak dapat dikenal pasti'});continue}
-    // Empty but correctly structured monthly sheets are retained: they are valid evidence of a month with no listed brands.
-    parsed.push({file:file.name,year,month,label:`${String(month).padStart(2,'0')}-${year}`,data:found.data,sheet:found.name});
+   const sheets=findDataSheets(wb);
+   if(!sheets.length)continue;
+   for(const sh of sheets){
+    const label=file.name+' '+sh.name,month=monthFromText(label),year=yearFromText(label);
+    if(!month)continue;
+    parsed.push({year,month,label:monthLabel(`${year}-${String(month).padStart(2,'0')}`),data:sh.data,file:file.name,sheet:sh.name});
    }
   }
-  const valid=parsed.filter(x=>!x.skip);
-  const unique=new Map();
-  valid.forEach(x=>unique.set(`${x.year}-${x.month}`,x));
-  months=[...unique.values()].sort((a,b)=>a.year-b.year||a.month-b.month);
-  if(!months.length)throw new Error('Tiada fail yang mempunyai data brand dan bulan yang boleh dikenal pasti.');
-  months.forEach(m=>{
-   const prevDate=new Date(m.year,m.month-2,1);
-   const prevKey=`${prevDate.getFullYear()}-${prevDate.getMonth()+1}`;
-   m.prev=months.find(x=>`${x.year}-${x.month}`===prevKey)||null;
-   m.movement=compare(m.data,m.prev?.data||[]);
-  });
-  render();
-  $('status').textContent=`Selesai: ${months.length} bulan berjaya diproses.`+(parsed.filter(x=>x.skip).length?'\nFail diabaikan: '+parsed.filter(x=>x.skip).map(x=>x.file+' ('+x.reason+')').join('; '):'');
-  $('status').textContent += '\nWorkbook sedang dijana untuk dimuat turun...';
-  downloadWorkbook();
- }catch(e){$('status').textContent='Ralat: '+e.message}
- finally{$('analyze').disabled=false}
+  const byMonth=new Map();parsed.forEach(m=>byMonth.set(`${m.year}-${String(m.month).padStart(2,'0')}`,m));
+  months=[...byMonth.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(x=>x[1]);
+  if(!months.length)throw new Error('Tiada sheet bulanan sah ditemui. Pastikan nama fail/sheet ada nama bulan dan tahun.');
+  latestMonthKey=monthKey(months[months.length-1]);
+  buildSearchRowsFromMonths();sourceMode='upload';$('sourceBadge').textContent='UPLOADED EXCEL';$('monthChip').textContent=monthLabel(latestMonthKey);
+  renderResults();setStatus(`${months.length} bulan berjaya diproses. Workbook sedang dijana...`);
+  downloadMergedWorkbook();
+ }catch(err){console.error(err);setStatus('Ralat: '+err.message)}
+ finally{btn.disabled=false}
 });
-function monthKey(m){return `${m.year}-${String(m.month).padStart(2,'0')}`}
-function consecutive(a,b){return (a.year*12+a.month) - (b.year*12+b.month) === 1}
-
-function buildBrandHistory(sourceMonths=months){
-  const all=new Map();
-
-  sourceMonths.forEach((m,i)=>{
-    m.data.forEach(r=>{
-      const k=key(r);
-      if(!all.has(k)){
-        all.set(k,{
-          key:k,
-          code:r.code,
-          dept:r.dept,
-          brand:r.brand,
-          present:[]
-        });
-      }
-      all.get(k).present[i]=true;
-    });
-  });
-
-  const rows=[];
-
-  for(const item of all.values()){
-    let seenBefore=false;
-    const statuses=[];
-
-    sourceMonths.forEach((m,i)=>{
-      const present=!!item.present[i];
-      const hasPrev=i>0&&consecutive(m,sourceMonths[i-1]);
-      const prevPresent=hasPrev&&!!item.present[i-1];
-
-      if(present){
-        let st;
-        if(!hasPrev) st=seenBefore?'PRESENT AFTER GAP':'BASELINE';
-        else if(prevPresent) st='ACTIVE';
-        else st=seenBefore?'RETURNED':'IN';
-
-        statuses.push(st);
-        seenBefore=true;
-      }else{
-        if(!hasPrev) statuses.push(seenBefore?'NO DATA / GAP':'—');
-        else if(prevPresent) statuses.push('MISSING 1 MONTH');
-        else{
-          let streak=1,j=i-1;
-          while(
-            j>=0 &&
-            consecutive(sourceMonths[j+1],sourceMonths[j]) &&
-            !item.present[j]
-          ){
-            streak++;
-            j--;
-          }
-          statuses.push(
-            seenBefore&&streak>=2
-              ?'POSSIBLE OUT'
-              :(seenBefore?'MISSING':'—')
-          );
-        }
-      }
-    });
-
-    item.statuses=statuses;
-    item.latest=statuses[statuses.length-1]||'—';
-    rows.push(item);
-  }
-
-  return rows.sort((a,b)=>
-    a.brand.localeCompare(b.brand)||
-    a.code.localeCompare(b.code,undefined,{numeric:true})
-  );
-}
-
-let brandHistory=[];
-function statusClass(st){if(st==='IN'||st==='RETURNED')return 'status-in';if(st==='POSSIBLE OUT'||st==='MISSING 1 MONTH')return 'status-possible';if(st==='ACTIVE')return 'status-active';return '';}
-function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function renderBrandSearch(){
- const q=$('brandQuery').value.trim().toLocaleLowerCase();const filter=$('statusFilter').value;
- const found=brandHistory.filter(r=>(!q||r.brand.toLocaleLowerCase().includes(q))&&(filter==='ALL'||r.latest===filter));
- $('brandSearchCount').textContent=`${found.length} brand/dept dijumpai daripada ${brandHistory.length} rekod unik.`;
- const headers=['DEPT CODE','DEPT NAME','BRAND','LATEST STATUS',...visibleMonths.map(m=>monthName(m.month).slice(0,3)+' '+m.year)];
- $('brandSearchTable').innerHTML='<thead><tr>'+headers.map(h=>`<th>${esc(h)}</th>`).join('')+'</tr></thead><tbody>'+found.slice(0,50).map(r=>'<tr>'+[r.code,r.dept,r.brand,`<span class="statuspill ${statusClass(r.latest)}">${r.latest}</span>`,...r.statuses].map((v,i)=>`<td>${i===3?v:esc(v||'—')}</td>`).join('')+'</tr>').join('')+'</tbody>';
- if(found.length>50)$('brandSearchCount').textContent+= ' Paparan dihadkan kepada 50 rekod pertama. Taip nama brand atau tapis status untuk kecilkan carian.';
-}
-$('brandQuery').addEventListener('input',renderBrandSearch);$('statusFilter').addEventListener('change',renderBrandSearch);
-function setupToggle(buttonId,contentId){const btn=$(buttonId),content=$(contentId);btn.addEventListener('click',()=>{const collapsed=content.classList.toggle('is-collapsed');btn.textContent=collapsed?'View':'Hide view';btn.setAttribute('aria-expanded',String(!collapsed));});}
-setupToggle('toggleYear','yearContent');setupToggle('toggleMonth','monthContent');
-
-function render(){
-  $('results').classList.remove('hidden');
-  $('monthResults').classList.remove('hidden');
-  $('brandSearchPanel').classList.remove('hidden');
-
-  populateDepartmentFilters();
-  visibleMonths=getFilteredMonths();
-
-  brandHistory=buildBrandHistory(visibleMonths);
-  renderBrandSearch();
-
-  const totalIn=visibleMonths.reduce(
-    (s,m)=>s+(m.prev?m.movement.ins.length:0),0
-  );
-
-  const totalOut=visibleMonths.reduce(
-    (s,m)=>s+(m.prev?m.movement.outs.length:0),0
-  );
-
-  const latest=visibleMonths.at(-1);
-
-  $('yearcards').innerHTML=`
-    <div class="metric"><small>BULAN DIPROSES</small><strong>${visibleMonths.length}</strong></div>
-    <div class="metric"><small>JUMLAH BRAND IN</small><strong class="green">${totalIn}</strong></div>
-    <div class="metric"><small>JUMLAH BRAND OUT</small><strong class="red">${totalOut}</strong></div>
-    <div class="metric"><small>REKOD BRAND BULAN TERAKHIR</small><strong>${latest.data.length}</strong></div>`;
-
-  $('yearTable').innerHTML=
-    '<tr><th>MONTH</th><th>TOTAL BRAND</th><th>BRAND IN</th><th>BRAND OUT</th></tr>'+
-    visibleMonths.map(m=>
-      `<tr><td>${monthName(m.month)} ${m.year}</td>
-      <td>${m.data.length}</td>
-      <td class="green">${m.prev?m.movement.ins.length:'—'}</td>
-      <td class="red">${m.prev?m.movement.outs.length:'—'}</td></tr>`
-    ).join('');
-
-  $('monthPanels').innerHTML=visibleMonths.map(m=>{
-    const prev=m.prev
-      ?monthName(m.prev.month)+' '+m.prev.year
-      :'Baseline (tiada bulan sebelumnya)';
-
-    return `<div style="padding:15px 0;border-bottom:1px solid var(--line)">
-      <h3 style="margin:0 0 4px;color:var(--wine)">
-        ${monthName(m.month)} ${m.year}
-      </h3>
-      <div class="note">Perbandingan: ${prev}</div>
-      <div class="cards" style="margin-top:10px">
-        <div class="metric"><small>TOTAL BRAND</small><strong>${m.data.length}</strong></div>
-        <div class="metric"><small>BRAND IN</small><strong class="green">${m.prev?m.movement.ins.length:'—'}</strong></div>
-        <div class="metric"><small>BRAND OUT</small><strong class="red">${m.prev?m.movement.outs.length:'—'}</strong></div>
-      </div>
-    </div>`;
-  }).join('');
-}
-
-function monthName(n){return ['','January','February','March','April','May','June','July','August','September','October','November','December'][n]}
-function excelRows(rows){return sortRows(rows).map(r=>[r.code,r.dept,r.brand])}
-function addTitle(ws,cell,text){ws[cell]={t:'s',v:text,s:{font:{bold:true,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'701B3A'}},alignment:{horizontal:'left'}}}}
-function downloadWorkbook(){
+function downloadMergedWorkbook(){
  const wb=XLSX.utils.book_new();
- const thin={style:'thin',color:{rgb:'AFA3A8'}};
+ const thin={style:'thin',color:{rgb:'B8AEB4'}};
  const medium={style:'medium',color:{rgb:'701B3A'}};
- const boxBorder={top:thin,bottom:thin,left:thin,right:thin};
- const headerStyle={font:{bold:true,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'701B3A'}},alignment:{horizontal:'center',vertical:'center'},border:{top:medium,bottom:medium,left:thin,right:thin}};
- const titleStyle={font:{bold:true,color:{rgb:'FFFFFF'},sz:12},fill:{fgColor:{rgb:'701B3A'}},alignment:{horizontal:'left',vertical:'center'},border:{top:medium,bottom:medium,left:thin,right:thin}};
- const greenStyle={font:{bold:true,color:{rgb:'16834A'}},fill:{fgColor:{rgb:'EAF5EE'}},alignment:{horizontal:'center',vertical:'center'},border:boxBorder};
- const redStyle={font:{bold:true,color:{rgb:'C43B45'}},fill:{fgColor:{rgb:'FCEDEF'}},alignment:{horizontal:'center',vertical:'center'},border:boxBorder};
- const bodyStyle={alignment:{vertical:'center'},border:boxBorder};
- function setCell(ws,addr,value,style=bodyStyle){
-  ws[addr]={t:typeof value==='number'?'n':'s',v:value,s:style};
- }
- function putTable(ws,startRow,startCol,rows,headers){
-  headers.forEach((v,j)=>setCell(ws,XLSX.utils.encode_cell({r:startRow,c:startCol+j}),v,headerStyle));
-  rows.forEach((row,i)=>row.forEach((v,j)=>setCell(ws,XLSX.utils.encode_cell({r:startRow+1+i,c:startCol+j}),v,bodyStyle)));
-  // Box the full table including headers and all data rows.
-  const lastRow=startRow+Math.max(1,rows.length);
-  for(let r=startRow;r<=lastRow;r++){
-   for(let c=startCol;c<startCol+headers.length;c++){
-    const addr=XLSX.utils.encode_cell({r,c});
-    if(!ws[addr])setCell(ws,addr,'',bodyStyle);
-    else ws[addr].s={...(ws[addr].s||{}),border:boxBorder};
-   }
+ const border={top:thin,bottom:thin,left:thin,right:thin};
+ const head={font:{bold:true,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'701B3A'}},alignment:{horizontal:'center',vertical:'center'},border};
+ const title={font:{bold:true,color:{rgb:'FFFFFF'},sz:12},fill:{fgColor:{rgb:'701B3A'}},border};
+ const green={font:{bold:true,color:{rgb:'18794E'}},fill:{fgColor:{rgb:'EAF5EE'}},alignment:{horizontal:'center'},border};
+ const red={font:{bold:true,color:{rgb:'B83B4B'}},fill:{fgColor:{rgb:'FBECEF'}},alignment:{horizontal:'center'},border};
+ const body={alignment:{vertical:'center'},border};
+ function put(ws,addr,value,style=body){ws[addr]={t:typeof value==='number'?'n':'s',v:value??'',s:style}}
+ function putTable(ws,row,col,data,headers){
+  headers.forEach((v,j)=>put(ws,XLSX.utils.encode_cell({r:row,c:col+j}),v,head));
+  data.forEach((r,i)=>r.forEach((v,j)=>put(ws,XLSX.utils.encode_cell({r:row+1+i,c:col+j}),v,body)));
+  const last=row+Math.max(1,data.length);
+  for(let rr=row;rr<=last;rr++)for(let cc=col;cc<col+headers.length;cc++){
+   const a=XLSX.utils.encode_cell({r:rr,c:cc});
+   if(!ws[a])put(ws,a,'',body);
+   else ws[a].s={...(ws[a].s||{}),border};
   }
  }
+ const monthIndex=new Map(months.map(m=>[monthKey(m),m]));
  months.forEach(m=>{
-  const mov=m.movement;
-  const dataRows=sortRows(m.data);
-  const ws={};
-
-  // Main monthly brand list, columns A:C.
-  putTable(ws,0,0,excelRows(dataRows),['DEPT CODE','DEPT NAME','BRAND']);
-
-  // Department separators: medium top border at the start of each new department
-  // and medium bottom border at the end of the previous department.
-  for(let i=1;i<dataRows.length;i++){
-   const changed=dataRows[i].code!==dataRows[i-1].code || dataRows[i].dept!==dataRows[i-1].dept;
-   if(changed){
-    const newDeptRow=i+1;       // zero-based row index in worksheet
-    const oldDeptRow=i;         // previous data row index
-    for(let c=0;c<3;c++){
-     const topAddr=XLSX.utils.encode_cell({r:newDeptRow,c});
-     const bottomAddr=XLSX.utils.encode_cell({r:oldDeptRow,c});
-     const topCell=ws[topAddr],bottomCell=ws[bottomAddr];
-     topCell.s={...(topCell.s||{}),border:{...boxBorder,top:medium}};
-     bottomCell.s={...(bottomCell.s||{}),border:{...boxBorder,bottom:medium}};
-    }
-   }
-  }
-
-  // Monthly summary on the same worksheet (columns E:H).
-  setCell(ws,'E1','MONTHLY BRAND MOVEMENT SUMMARY',titleStyle);
-  setCell(ws,'E2','MONTH',headerStyle);
-  setCell(ws,'F2',monthName(m.month)+' '+m.year,bodyStyle);
-  setCell(ws,'G2','COMPARE WITH',headerStyle);
-  setCell(ws,'H2',m.prev?monthName(m.prev.month)+' '+m.prev.year:'NO PREVIOUS MONTH',bodyStyle);
-  setCell(ws,'E3','BRAND IN',greenStyle);
-  setCell(ws,'F3',m.prev?mov.ins.length:'—',greenStyle);
-  setCell(ws,'G3','BRAND OUT',redStyle);
-  setCell(ws,'H3',m.prev?mov.outs.length:'—',redStyle);
-  setCell(ws,'E4','TOTAL BRAND',headerStyle);
-  setCell(ws,'F4',m.data.length,bodyStyle);
-
-  // Brand IN detail list, same sheet.
-  const inRows=m.prev?excelRows(mov.ins):[];
-  const inTitleRow=6;
-  setCell(ws,XLSX.utils.encode_cell({r:inTitleRow,c:4}),`BRAND IN LIST (${m.prev?inRows.length:0})`,titleStyle);
-  putTable(ws,inTitleRow+1,4,inRows,['DEPT CODE','DEPT NAME','BRAND']);
-
-  // Brand OUT detail list, same sheet, below the IN list.
-  const outRows=m.prev?excelRows(mov.outs):[];
-  const outTitleRow=inTitleRow+2+Math.max(1,inRows.length)+2;
-  setCell(ws,XLSX.utils.encode_cell({r:outTitleRow,c:4}),`BRAND OUT LIST (${m.prev?outRows.length:0})`,titleStyle);
-  putTable(ws,outTitleRow+1,4,outRows,['DEPT CODE','DEPT NAME','BRAND']);
-
-  const lastUsedRow=Math.max(dataRows.length, outTitleRow+2+Math.max(1,outRows.length));
-  ws['!ref']=XLSX.utils.encode_range({s:{r:0,c:0},e:{r:lastUsedRow,c:7}});
-  ws['!cols']=[{wch:13},{wch:28},{wch:38},{wch:3},{wch:17},{wch:28},{wch:38},{wch:22}];
-  ws['!freeze']={xSplit:0,ySplit:1};
-  ws['!autofilter']={ref:`A1:C${Math.max(1,dataRows.length+1)}`};
-  XLSX.utils.book_append_sheet(wb,ws,`${monthName(m.month).slice(0,3)} ${m.year}`.slice(0,31));
+  const sorted=[...m.data].sort((a,b)=>a.code.localeCompare(b.code,undefined,{numeric:true})||a.brand.localeCompare(b.brand));
+  const d=new Date(m.year,m.month-2,1);
+  const prevKey=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+  const prev=monthIndex.get(prevKey)||null;
+  const prevData=prev?prev.data:[];
+  const prevSet=new Set(prevData.map(recordKey)),currSet=new Set(sorted.map(recordKey));
+  const ins=prev?sorted.filter(r=>!prevSet.has(recordKey(r))):[];
+  const outs=prev?prevData.filter(r=>!currSet.has(recordKey(r))):[];
+  const ws=XLSX.utils.aoa_to_sheet([['DEPT CODE','DEPT NAME','BRAND'],...sorted.map(r=>[r.code,r.dept,r.brand])]);
+  // Monthly comparison summary and detail lists are kept beside the original A:C brand list.
+  put(ws,'E1','MONTHLY BRAND MOVEMENT SUMMARY',title);
+  put(ws,'E2','MONTH',head);put(ws,'F2',monthLabel(monthKey(m)));
+  put(ws,'G2','COMPARE WITH',head);put(ws,'H2',prev?monthLabel(prevKey):'NO PREVIOUS MONTH');
+  put(ws,'E3','BRAND IN',green);put(ws,'F3',prev?ins.length:'—',green);
+  put(ws,'G3','BRAND OUT',red);put(ws,'H3',prev?outs.length:'—',red);
+  put(ws,'E4','TOTAL BRAND',head);put(ws,'F4',sorted.length);
+  const inRows=ins.map(r=>[r.code,r.dept,r.brand]);
+  const outRows=outs.map(r=>[r.code,r.dept,r.brand]);
+  const inTitle=6;put(ws,XLSX.utils.encode_cell({r:inTitle,c:4}),`BRAND IN LIST (${prev?ins.length:0})`,title);
+  putTable(ws,inTitle+1,4,inRows,['DEPT CODE','DEPT NAME','BRAND']);
+  const outTitle=inTitle+2+Math.max(1,inRows.length)+2;
+  put(ws,XLSX.utils.encode_cell({r:outTitle,c:4}),`BRAND OUT LIST (${prev?outs.length:0})`,title);
+  putTable(ws,outTitle+1,4,outRows,['DEPT CODE','DEPT NAME','BRAND']);
+  ws['!ref']=XLSX.utils.encode_range({s:{r:0,c:0},e:{r:Math.max(sorted.length,outTitle+2+Math.max(1,outRows.length)),c:7}});
+  ws['!cols']=[{wch:14},{wch:30},{wch:40},{wch:3},{wch:19},{wch:28},{wch:40},{wch:22}];
+  ws['!freeze']={xSplit:0,ySplit:1};ws['!autofilter']={ref:`A1:C${Math.max(1,sorted.length+1)}`};
+  XLSX.utils.book_append_sheet(wb,ws,`${monthNames[m.month].slice(0,3)} ${m.year}`.slice(0,31));
  });
-
- // Dedicated cross-month brand search / history sheet.
- const hist=buildBrandHistory();
- const searchWs={};
- const searchHeaders=['DEPT CODE','DEPT NAME','BRAND','LATEST STATUS',...months.map(m=>monthName(m.month)+' '+m.year)];
- hist.forEach((r,i)=>{
-  const vals=[r.code,r.dept,r.brand,r.latest,...r.statuses];
-  vals.forEach((v,j)=>{
-   const addr=XLSX.utils.encode_cell({r:i+1,c:j});
-   const style=j===3?(r.latest==='IN'||r.latest==='RETURNED'?greenStyle:(r.latest==='POSSIBLE OUT'||r.latest==='MISSING 1 MONTH'?redStyle:bodyStyle)):bodyStyle;
-   setCell(searchWs,addr,v||'—',style);
-  });
- });
- searchHeaders.forEach((v,j)=>setCell(searchWs,XLSX.utils.encode_cell({r:0,c:j}),v,headerStyle));
- searchWs['!ref']=XLSX.utils.encode_range({s:{r:0,c:0},e:{r:Math.max(1,hist.length),c:searchHeaders.length-1}});
- searchWs['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:Math.max(1,hist.length),c:searchHeaders.length-1}})};
- searchWs['!freeze']={xSplit:3,ySplit:1};
- searchWs['!cols']=[{wch:13},{wch:28},{wch:38},{wch:22},...months.map(()=>({wch:20}))];
- XLSX.utils.book_append_sheet(wb,searchWs,'BRAND SEARCH');
- // Monthly sheets retain their original A:C data and summary layout, with filters enabled.
- const output=XLSX.write(wb,{bookType:'xlsx',type:'array'});
- const blob=new Blob([output],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
- const url=URL.createObjectURL(blob);
- const link=document.createElement('a');
- link.href=url;link.download='Brand_List_Merged_Search_History.xlsx';link.style.display='none';
- document.body.appendChild(link);link.click();link.remove();
- setTimeout(()=>URL.revokeObjectURL(url),1500);
- $('status').textContent += '\\nDownload dimulakan. Semak folder Downloads pada device anda.';
+ const hist=[['DEPT CODE','DEPT NAME','BRAND','LATEST STATUS','FIRST SEEN','LAST SEEN','MONTHS PRESENT'],...searchRows.map(r=>[r.code,r.dept,r.brand,r.latest,r.firstSeen,r.lastSeen,r.monthsPresent])];
+ const hs=XLSX.utils.aoa_to_sheet(hist);
+ hs['!cols']=[{wch:14},{wch:30},{wch:40},{wch:20},{wch:18},{wch:18},{wch:18}];
+ hs['!autofilter']={ref:`A1:G${Math.max(1,hist.length)}`};hs['!freeze']={xSplit:3,ySplit:1};
+ XLSX.utils.book_append_sheet(wb,hs,'BRAND SEARCH');
+ XLSX.writeFile(wb,'Parkson_Brand_Merged_All_Months.xlsx');
+ setStatus(`Selesai! ${months.length} sheet bulanan dengan ringkasan BRAND IN/OUT + sheet BRAND SEARCH telah dimasukkan ke workbook.`);
 }
+$('loadMaster').addEventListener('click',loadMasterData);
+$('searchBox').addEventListener('input',()=>{page=0;renderResults()});
+$('secondarySearch').addEventListener('input',()=>{page=0;renderResults()});
+$('statusFilter').addEventListener('change',()=>{page=0;renderResults()});
+$('monthFilter').addEventListener('change',()=>{page=0;renderResults()});
+$('prevPage').addEventListener('click',()=>{page=Math.max(0,page-1);renderResults()});
+$('nextPage').addEventListener('click',()=>{page++;renderResults()});
+$('clearBtn').addEventListener('click',()=>{
+ months=[];registryRows=[];searchRows=[];page=0;latestMonthKey='';sourceMode='';
+ $('sourceBadge').textContent='Belum dimuat';$('monthChip').textContent='All available months';
+ $('resultsTable').innerHTML='<thead><tr><th>DEPT CODE</th><th>DEPT NAME</th><th>BRAND NAME</th><th>LATEST STATUS</th><th>FIRST SEEN</th><th>LAST SEEN</th><th>MONTHS PRESENT</th></tr></thead><tbody><tr><td colspan="7" class="empty">No data loaded yet.</td></tr></tbody>';
+ ['kTotal','kActive','kReturned','kPossible','kOther'].forEach(id=>$(id).textContent='—');
+ $('resultCount').textContent='Load master data or browse Excel to begin.';setStatus('View dikosongkan.');
+});
 </script>
-</body></html>
+</body>
+</html>
