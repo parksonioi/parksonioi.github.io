@@ -61,6 +61,32 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .searchtable{font-size:12px}.searchtable th,.searchtable td{padding:8px 9px}
 @media(max-width:600px){.searchbar{grid-template-columns:1fr}.panel{padding:13px;border-radius:18px}.panel-head{align-items:flex-start}.toggle-btn{padding:8px 12px}.metric strong{font-size:22px}header{padding:19px 15px}}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 15px 30px}
+.dept-filterbar{
+  display:grid;
+  grid-template-columns:1fr 1.5fr auto;
+  gap:8px;
+  margin-bottom:14px;
+}
+
+.dept-filterbar select{
+  min-width:0;
+  width:100%;
+  padding:11px;
+  border:1px solid #e7e1e9;
+  border-radius:12px;
+  background:#fbfafc;
+  font:inherit;
+  color:var(--wine);
+}
+
+@media(max-width:600px){
+  .dept-filterbar{
+    grid-template-columns:1fr 1fr;
+  }
+  .dept-filterbar button{
+    grid-column:1/-1;
+  }
+}
 </style>
 </head>
 <body>
@@ -91,6 +117,19 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 15px 30p
 <div class="tablewrap"><table id="brandSearchTable" class="searchtable"></table></div>
 </section>
 <section id="results" class="panel hidden">
+ <div class="dept-filterbar">
+  <select id="deptCodeFilter">
+    <option value="">All Dept Codes</option>
+  </select>
+
+  <select id="deptNameFilter">
+    <option value="">All Dept Names</option>
+  </select>
+
+  <button id="resetDeptFilter" class="secondary" type="button">
+    RESET
+  </button>
+</div>
 <div class="panel-head"><h2>3. Yearly overview</h2><button id="toggleYear" class="toggle-btn" type="button" aria-expanded="true">Hide view</button></div>
 <div id="yearContent" class="collapsible-content"><div id="yearcards" class="cards"></div>
 <div class="tablewrap" style="margin-top:12px"><table id="yearTable"></table></div></div>
