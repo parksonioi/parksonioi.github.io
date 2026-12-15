@@ -479,25 +479,69 @@ function renderBrandSearch(){
  const q=$('brandQuery').value.trim().toLocaleLowerCase();const filter=$('statusFilter').value;
  const found=brandHistory.filter(r=>(!q||r.brand.toLocaleLowerCase().includes(q))&&(filter==='ALL'||r.latest===filter));
  $('brandSearchCount').textContent=`${found.length} brand/dept dijumpai daripada ${brandHistory.length} rekod unik.`;
- const headers=['DEPT CODE','DEPT NAME','BRAND','LATEST STATUS',...months.map(m=>monthName(m.month).slice(0,3)+' '+m.year)];
+ const headers=['DEPT CODE','DEPT NAME','BRAND','LATEST STATUS',...visibleMonths.map(m=>monthName(m.month).slice(0,3)+' '+m.year)];
  $('brandSearchTable').innerHTML='<thead><tr>'+headers.map(h=>`<th>${esc(h)}</th>`).join('')+'</tr></thead><tbody>'+found.slice(0,50).map(r=>'<tr>'+[r.code,r.dept,r.brand,`<span class="statuspill ${statusClass(r.latest)}">${r.latest}</span>`,...r.statuses].map((v,i)=>`<td>${i===3?v:esc(v||'—')}</td>`).join('')+'</tr>').join('')+'</tbody>';
  if(found.length>50)$('brandSearchCount').textContent+= ' Paparan dihadkan kepada 50 rekod pertama. Taip nama brand atau tapis status untuk kecilkan carian.';
 }
 $('brandQuery').addEventListener('input',renderBrandSearch);$('statusFilter').addEventListener('change',renderBrandSearch);
 function setupToggle(buttonId,contentId){const btn=$(buttonId),content=$(contentId);btn.addEventListener('click',()=>{const collapsed=content.classList.toggle('is-collapsed');btn.textContent=collapsed?'View':'Hide view';btn.setAttribute('aria-expanded',String(!collapsed));});}
 setupToggle('toggleYear','yearContent');setupToggle('toggleMonth','monthContent');
+
 function render(){
- $('results').classList.remove('hidden');$('monthResults').classList.remove('hidden');$('brandSearchPanel').classList.remove('hidden');
- brandHistory=buildBrandHistory();renderBrandSearch();
- const totalIn=months.reduce((s,m)=>s+(m.prev?m.movement.ins.length:0),0);
- const totalOut=months.reduce((s,m)=>s+(m.prev?m.movement.outs.length:0),0);
- $('yearcards').innerHTML=`<div class="metric"><small>BULAN DIPROSES</small><strong>${months.length}</strong></div><div class="metric"><small>JUMLAH BRAND IN</small><strong class="green">${totalIn}</strong></div><div class="metric"><small>JUMLAH BRAND OUT</small><strong class="red">${totalOut}</strong></div><div class="metric"><small>REKOD BRAND BULAN TERAKHIR</small><strong>${months.at(-1).data.length}</strong></div>`;
- $('yearTable').innerHTML='<tr><th>MONTH</th><th>TOTAL BRAND</th><th>BRAND IN</th><th>BRAND OUT</th></tr>'+months.map(m=>`<tr><td>${monthName(m.month)} ${m.year}</td><td>${m.data.length}</td><td class="green">${m.prev?m.movement.ins.length:'—'}</td><td class="red">${m.prev?m.movement.outs.length:'—'}</td></tr>`).join('');
- $('monthPanels').innerHTML=months.map(m=>{
-  const prev=m.prev?monthName(m.prev.month)+' '+m.prev.year:'Baseline (tiada bulan sebelumnya)';
-  return `<div style="padding:15px 0;border-bottom:1px solid var(--line)"><h3 style="margin:0 0 4px;color:var(--wine)">${monthName(m.month)} ${m.year}</h3><div class="note">Perbandingan: ${prev}</div><div class="cards" style="margin-top:10px"><div class="metric"><small>TOTAL BRAND</small><strong>${m.data.length}</strong></div><div class="metric"><small>BRAND IN</small><strong class="green">${m.prev?m.movement.ins.length:'—'}</strong></div><div class="metric"><small>BRAND OUT</small><strong class="red">${m.prev?m.movement.outs.length:'—'}</strong></div></div></div>`;
- }).join('');
+  $('results').classList.remove('hidden');
+  $('monthResults').classList.remove('hidden');
+  $('brandSearchPanel').classList.remove('hidden');
+
+  populateDepartmentFilters();
+  visibleMonths=getFilteredMonths();
+
+  brandHistory=buildBrandHistory(visibleMonths);
+  renderBrandSearch();
+
+  const totalIn=visibleMonths.reduce(
+    (s,m)=>s+(m.prev?m.movement.ins.length:0),0
+  );
+
+  const totalOut=visibleMonths.reduce(
+    (s,m)=>s+(m.prev?m.movement.outs.length:0),0
+  );
+
+  const latest=visibleMonths.at(-1);
+
+  $('yearcards').innerHTML=`
+    <div class="metric"><small>BULAN DIPROSES</small><strong>${visibleMonths.length}</strong></div>
+    <div class="metric"><small>JUMLAH BRAND IN</small><strong class="green">${totalIn}</strong></div>
+    <div class="metric"><small>JUMLAH BRAND OUT</small><strong class="red">${totalOut}</strong></div>
+    <div class="metric"><small>REKOD BRAND BULAN TERAKHIR</small><strong>${latest.data.length}</strong></div>`;
+
+  $('yearTable').innerHTML=
+    '<tr><th>MONTH</th><th>TOTAL BRAND</th><th>BRAND IN</th><th>BRAND OUT</th></tr>'+
+    visibleMonths.map(m=>
+      `<tr><td>${monthName(m.month)} ${m.year}</td>
+      <td>${m.data.length}</td>
+      <td class="green">${m.prev?m.movement.ins.length:'—'}</td>
+      <td class="red">${m.prev?m.movement.outs.length:'—'}</td></tr>`
+    ).join('');
+
+  $('monthPanels').innerHTML=visibleMonths.map(m=>{
+    const prev=m.prev
+      ?monthName(m.prev.month)+' '+m.prev.year
+      :'Baseline (tiada bulan sebelumnya)';
+
+    return `<div style="padding:15px 0;border-bottom:1px solid var(--line)">
+      <h3 style="margin:0 0 4px;color:var(--wine)">
+        ${monthName(m.month)} ${m.year}
+      </h3>
+      <div class="note">Perbandingan: ${prev}</div>
+      <div class="cards" style="margin-top:10px">
+        <div class="metric"><small>TOTAL BRAND</small><strong>${m.data.length}</strong></div>
+        <div class="metric"><small>BRAND IN</small><strong class="green">${m.prev?m.movement.ins.length:'—'}</strong></div>
+        <div class="metric"><small>BRAND OUT</small><strong class="red">${m.prev?m.movement.outs.length:'—'}</strong></div>
+      </div>
+    </div>`;
+  }).join('');
 }
+
 function monthName(n){return ['','January','February','March','April','May','June','July','August','September','October','November','December'][n]}
 function excelRows(rows){return sortRows(rows).map(r=>[r.code,r.dept,r.brand])}
 function addTitle(ws,cell,text){ws[cell]={t:'s',v:text,s:{font:{bold:true,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'701B3A'}},alignment:{horizontal:'left'}}}}
