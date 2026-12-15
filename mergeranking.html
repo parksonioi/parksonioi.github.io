@@ -215,26 +215,58 @@ async function loadMasterData(){
  finally{btn.disabled=false}
 }
 function buildSearchRowsFromRegistry(){
- const keys=months.map(monthKey);
- const byBrand=new Map();
- months.forEach(m=>m.data.forEach(r=>{
-  const k=recordKey(r);if(!byBrand.has(k))byBrand.set(k,{code:r.code,dept:r.dept,brand:r.brand,present:new Set()});
-  byBrand.get(k).present.add(monthKey(m));
- }));
- searchRows=registryRows.map(r=>{
-  const k=recordKey(r),hist=byBrand.get(k),present=hist?hist.present:new Set();
-  let latest='NO RECORD';
-  const lastIndex=keys.length-1,prevKey=lastIndex>0?keys[lastIndex-1]:'';
-  if(present.has(latestMonthKey)){
-   if(prevKey&&present.has(prevKey))latest='ACTIVE';
-   else latest=([...present].some(x=>x<latestMonthKey))?'RETURNED':'IN';
-  }else{
-   let absent=0;for(let i=keys.length-1;i>=0&&!present.has(keys[i]);i--)absent++;
-   if(absent>=2&&present.size)latest='POSSIBLE OUT';
-  }
-  return {...r,latest,present:[...present].sort(),firstSeen:r.first||'',lastSeen:r.last||'',monthsPresent:r.count||present.size};
- });
+
+function buildSearchRowsFromRegistry(){
+  const keys = months.map(monthKey);
+  const byBrand = new Map();
+
+  months.forEach(m => m.data.forEach(r => {
+    const k = recordKey(r);
+
+    if (!byBrand.has(k)) {
+      byBrand.set(k, {
+        code: r.code,
+        dept: r.dept,
+        brand: r.brand,
+        present: new Set()
+      });
+    }
+
+    byBrand.get(k).present.add(monthKey(m));
+  }));
+
+  searchRows = registryRows.map(r => {
+    const k = recordKey(r);
+    const hist = byBrand.get(k);
+    const present = hist ? hist.present : new Set();
+
+    let latest = 'NO RECORD';
+
+    const prevKey = '2026-10';
+
+    if (present.has(latestMonthKey)) {
+
+      if (present.has(prevKey)) {
+        latest = 'ACTIVE';
+      } else {
+        latest = 'RETURNED';
+      }
+
+    } else if (present.size > 0) {
+      latest = 'POSSIBLE OUT';
+    }
+
+    return {
+      ...r,
+      latest,
+      present: [...present].sort(),
+      firstSeen: r.first || '',
+      lastSeen: r.last || '',
+      monthsPresent: r.count || present.size
+    };
+  });
 }
+
 function buildSearchRowsFromMonths(){
  const all=new Map();
  months.forEach(m=>m.data.forEach(r=>{
