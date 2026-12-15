@@ -75,8 +75,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 15px 30p
 </div>
 <div id="filelist" class="filelist"></div>
 <div style="margin-top:15px;display:flex;gap:9px;flex-wrap:wrap">
+<button id="loadMaster" type="button">LOAD MASTER DATA</button>
 <button id="analyze" disabled>MERGE EXCEL & DOWNLOAD</button>
-
 </div>
 <div id="status" class="note"></div>
 </section>
@@ -102,8 +102,115 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 15px 30p
 </main>
 <footer>Brand List Merger · Local browser processing · SheetJS</footer>
 <script>
+
 const $=id=>document.getElementById(id);
 let months=[];
+
+const MASTER_API =
+'https://script.google.com/macros/s/AKfycbzcIqKP27k1CmG51taM-Ih3eIsmdXYJRSndgfnTIyIQsPgISDvP8Ft6St4R2oqshj06/exec';
+
+function loadMasterData() {
+  $('loadMaster').disabled = true;
+  $('status').textContent = 'Sedang mengambil data BrandListMaster...';
+
+  const callbackName = 'receiveMasterData';
+
+  window[callbackName] = function(result) {
+    try {
+      if (!result || !result.success) {
+        throw new Error(result?.message || 'API gagal membaca data.');
+      }
+
+      const registry = result.monthRegistry.slice(1);
+      const records = result.brandData.slice(1);
+
+      const monthMap = new Map();
+
+      registry.forEach(row => {
+        const key = clean(row[0]);
+        if (!key) return;
+
+        const [year, month] = key.split('-').map(Number);
+        if (!year || !month) return;
+
+        monthMap.set(key, {
+          year,
+          month,
+          label: row[1],
+          data: []
+        });
+      });
+
+      records.forEach(row => {
+        const item = monthMap.get(clean(row[0]));
+        if (!item) return;
+
+        const brand = {
+          code: clean(row[2]),
+          dept: clean(row[3]),
+          brand: clean(row[4])
+        };
+
+        if (brand.code && brand.dept && brand.brand) {
+          item.data.push(brand);
+        }
+      });
+
+      months = [...monthMap.values()]
+        .sort((a,b) => a.year-b.year || a.month-b.month);
+
+      // Elakkan rekod berganda bagi brand yang sama dalam bulan sama.
+      months.forEach(m => {
+        const unique = new Map();
+        m.data.forEach(r => unique.set(key(r), r));
+        m.data = [...unique.values()];
+      });
+
+      if (!months.length) {
+        throw new Error('Tiada rekod bulan dijumpai.');
+      }
+
+      months.forEach(m => {
+        const prevDate = new Date(m.year, m.month-2, 1);
+        const prevKey =
+          `${prevDate.getFullYear()}-${prevDate.getMonth()+1}`;
+
+        m.prev = months.find(x =>
+          `${x.year}-${x.month}` === prevKey
+        ) || null;
+
+        m.movement = compare(m.data, m.prev?.data || []);
+      });
+
+      render();
+
+      $('status').textContent =
+        `Berjaya! ${months.length} bulan dimuatkan dari BrandListMaster.`;
+
+    } catch(error) {
+      $('status').textContent = 'Ralat: ' + error.message;
+    } finally {
+      $('loadMaster').disabled = false;
+      delete window[callbackName];
+    }
+  };
+
+  const script = document.createElement('script');
+  script.src = MASTER_API +
+    '?action=data&callback=' + callbackName;
+
+  script.onerror = function() {
+    $('status').textContent = 'Gagal menghubungi API. Cuba semula.';
+    $('loadMaster').disabled = false;
+    delete window[callbackName];
+    script.remove();
+  };
+
+  document.body.appendChild(script);
+}
+
+$('loadMaster').addEventListener('click', loadMasterData);
+
 const monthMap={january:1,jan:1,february:2,feb:2,march:3,mar:3,april:4,apr:4,may:5,june:6,jun:6,july:7,jul:7,august:8,aug:8,september:9,sep:9,october:10,oct:10,november:11,nov:11,december:12,dec:12};
 function monthFromText(text){
  const s=text.toLowerCase();
