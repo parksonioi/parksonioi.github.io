@@ -302,6 +302,8 @@ function populateDepartmentFilters(){
 function getFilteredMonths(){
   const code = $('deptCodeFilter').value;
   const dept = $('deptNameFilter').value;
+  const brandSearch = $('brandQuickSearch').value
+  .trim().toLowerCase();
 
   return months.map(m=>{
     const data = m.data.filter(r =>
@@ -339,7 +341,8 @@ function getFilteredMonths(){
 
 $('deptCodeFilter').addEventListener('change',render);
 $('deptNameFilter').addEventListener('change',render);
-
+$('brandQuickSearch').addEventListener('input',render);
+  
 $('resetDeptFilter').addEventListener('click',()=>{
   $('deptCodeFilter').value='';
   $('deptNameFilter').value='';
