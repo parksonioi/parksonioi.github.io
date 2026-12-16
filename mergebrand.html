@@ -884,47 +884,26 @@ function readFileAsBase64(file){
   });
 }
 
-$('uploadSyncBtn').addEventListener('click', () => {
-  $('uploadFile').click();
-});
-
-$('uploadFile').addEventListener('change', async (e) => {
-  const file = e.target.files[0];
-  if(!file) return;
-
+/* === SYNC VIA JSONP (GET) — bypass CORS === */
+$('uploadSyncBtn').addEventListener('click', async () => {
   const btn = $('uploadSyncBtn');
   btn.disabled = true;
-  btn.textContent = '⏳ Uploading...';
-  setStatus('Upload fail ke Drive: ' + file.name);
+  btn.textContent = '⏳ Syncing...';
+  setStatus('Menjalankan sync & rebuild...');
 
   try {
-    const base64 = await readFileAsBase64(file);
-
-    const uploadResult = await fetch(MASTER_API, {
-      method: 'POST',
-      body: new URLSearchParams({
-        token: SYNC_TOKEN,
-        filename: file.name,
-        fileData: base64
-      })
+    const result = await fetchBrandAPI({
+      action: 'sync',
+      token: SYNC_TOKEN
     });
 
-    const uploadData = await uploadResult.json();
-
-    if(!uploadData.success){
-      throw new Error(uploadData.message || 'Upload gagal');
+    if(!result.success){
+      throw new Error(result.message || 'Sync gagal');
     }
 
-    setStatus('✅ Upload berjaya: ' + uploadData.fileName + '\n' +
-      '⏳ Auto-sync sedang berjalan...');
-
-    const sync = uploadData.sync;
-
+    const sync = result;
     const summary = [
       '✅ SELESAI dalam ' + sync.elapsed,
-      '',
-      'UPLOAD:',
-      '  • File: ' + uploadData.fileName,
       '',
       'SYNC:',
       '  • Fail baru: ' + sync.sync.newFiles,
@@ -944,7 +923,7 @@ $('uploadFile').addEventListener('change', async (e) => {
 
     setStatus(summary);
 
-    if(confirm('Upload + sync selesai.\n\nReload data sekarang?')){
+    if(confirm('Sync selesai.\n\nReload data sekarang?')){
       await loadMasterData();
     }
 
@@ -953,8 +932,7 @@ $('uploadFile').addEventListener('change', async (e) => {
     setStatus('❌ Ralat: ' + err.message);
   } finally {
     btn.disabled = false;
-    btn.textContent = '⬆️ UPLOAD + AUTO SYNC';
-    $('uploadFile').value = '';
+    btn.textContent = '🔄 SYNC & REBUILD';
   }
 });
 
