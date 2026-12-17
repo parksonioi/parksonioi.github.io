@@ -263,6 +263,7 @@ function clean(v){ return String(v ?? '').trim().replace(/\s+/g,' '); }
 function esc(v){ return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function monthKey(m){ return `${m.year}-${String(m.month).padStart(2,'0')}`; }
 function monthLabel(k){ const [y,m] = k.split('-').map(Number); return `${monthNames[m]} ${y}`; }
+function monthShort(k){if(!k) return '';const [y,m] = k.split('-').map(Number);return `${y}-${monthNames[m].slice(0,3)}`;  // 2024-Nov}
 function recordKey(r){ return `${clean(r.code).toUpperCase()}|${clean(r.dept).toUpperCase()}|${clean(r.brand).toUpperCase()}`; }
 function setStatus(msg){ $('status').textContent = msg; }
 
@@ -507,8 +508,8 @@ function renderResults(){
           <td>${esc(r.dept)}</td>
           <td><b>${esc(r.brand)}</b></td>
           <td><span class="pill ${statusClass(r.latest)}">${esc(r.latest)}</span></td>
-          <td>${esc(r.firstSeen || '—')}</td>
-          <td>${esc(r.lastSeen || '—')}</td>
+<td>${esc(r.firstSeen ? monthShort(r.firstSeen) : '—')}</td>
+<td>${esc(r.lastSeen ? monthShort(r.lastSeen) : '—')}</td>
           <td>${Number(r.monthsPresent) || 0}</td>
         </tr>`).join('')
     : '<tr><td colspan="7" class="empty">Tiada brand ditemui. Cuba kata carian lain.</td></tr>';
