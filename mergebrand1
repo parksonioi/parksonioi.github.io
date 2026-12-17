@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parkson Brand Movement Center</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<style>
+:root{--wine:#641d38;--wine2:#842b4d;--gold:#c8a45d;--ink:#242126;--muted:#77727a;--bg:#f5f3f5;--line:#e8e2e6;--white:#fff;--green:#18864b;--greenbg:#e7f6ec;--blue:#1769aa;--bluebg:#e8f2ff;--red:#bd3545;--redbg:#ffebee;--amber:#9a6500;--amberbg:#fff4dc}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,Helvetica,sans-serif}
+header{background:linear-gradient(120deg,#4e1730,#79294c 65%,#91435f);color:white;padding:22px 16px}
+.wrap{max-width:1180px;margin:auto}.brandmark{font-size:11px;letter-spacing:.14em;font-weight:bold;color:#e8d3dc}
+h1{font-size:clamp(23px,4vw,32px);margin:9px 0 5px}header p{font-size:13px;color:#f1dfe6;margin:0}
+main{max-width:1180px;margin:16px auto;padding:0 12px 30px}
+.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:13px;box-shadow:0 2px 8px #00000008}
+.headrow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+h2{font-size:17px;color:var(--wine);margin:0}.muted{font-size:12px;color:var(--muted)}
+button{border:0;border-radius:9px;padding:10px 14px;background:var(--wine);color:white;font-weight:bold;font-size:12px;cursor:pointer}
+button.secondary{background:#f3edf0;color:var(--wine);border:1px solid #e6d9e0}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;font-size:14px;outline:none}
+input:focus,select:focus{border-color:var(--gold);box-shadow:0 0 0 2px #c8a45d25}
+.searchbox{background:#fcf9fb;border:1px solid #eadfe5;border-radius:12px;padding:12px}
+.searchbox input{font-size:16px;padding:14px}
+.topmeta{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px}
+.badge{display:inline-block;border-radius:30px;padding:5px 9px;font-size:10px;font-weight:bold;background:#f1edf0;color:var(--wine)}
+.badge.green{background:var(--greenbg);color:var(--green)}
+.summaryline{font-size:12px;color:#5f5660;background:#f8f4f6;border:1px solid #eee3e9;border-radius:9px;padding:9px 11px;margin-top:12px;white-space:normal}
+.toolbar{display:grid;grid-template-columns:minmax(0,1fr) 180px;gap:9px;margin:12px 0}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:12px;min-width:560px}
+th,td{padding:10px 11px;text-align:left;border-bottom:1px solid #eee;white-space:nowrap}
+th{position:sticky;top:0;background:#f7eff3;color:var(--wine);font-size:10px;letter-spacing:.04em}
+tbody tr:hover{background:#fcf8fa}tbody tr:last-child td{border-bottom:0}
+.status{display:inline-block;padding:5px 8px;border-radius:30px;font-size:10px;font-weight:bold}
+.active,.in{background:var(--greenbg);color:var(--green)}.returned{background:var(--bluebg);color:var(--blue)}.possible{background:var(--redbg);color:var(--red)}.missing{background:var(--amberbg);color:var(--amber)}.neutral{background:#f0edf0;color:#625b63}
+.pagination{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.localbox{margin-top:12px;padding:13px;background:#faf7f9;border:1px dashed #d8c4cf;border-radius:11px}
+.hidden{display:none!important}footer{text-align:center;color:#aaa;font-size:11px;padding:12px}
+@media(max-width:600px){main{padding:0 9px 24px}.panel{padding:12px}.toolbar{grid-template-columns:1fr}.headrow{align-items:flex-start}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+ <div class="brandmark">PARKSON · ISR MULTI DEPT</div>
+ <h1>Brand Movement Center</h1>
+ <p>Brand Intelligence · Monthly History</p>
+</div></header>
+<main>
+<section class="panel">
+ <div class="headrow">
+  <h2>Brand Search · All Months</h2>
+  <span class="badge green" id="sourceBadge">CONNECTING MASTER</span>
+ </div>
+ <div class="searchbox">
+  <label class="muted" for="searchBox">Search Department Code, Department Name or Brand</label>
+  <input id="searchBox" type="search" placeholder="Search brand / dept code / department..." autocomplete="off">
+  <div class="topmeta">
+   <span class="muted" id="latestLabel">Latest month: loading...</span>
+   <span class="muted" id="monthCount">— months loaded</span>
+  </div>
+ </div>
+ <div class="summaryline" id="summaryLine">Monthly comparison: loading...</div>
+ <div class="toolbar">
+  <select id="statusFilter">
+   <option value="ALL">All Statuses</option>
+   <option value="ACTIVE">ACTIVE</option>
+   <option value="RETURNED">RETURNED</option>
+   <option value="POSSIBLE OUT">POSSIBLE OUT</option>
+   <option value="MISSING 1 MONTH">MISSING 1 MONTH</option>
+   <option value="IN">IN</option>
+   <option value="NO RECORD">NO RECORD</option>
+  </select>
+  <button class="secondary" id="excelViewBtn">VIEW LOCAL EXCEL ▾</button>
+ </div>
+ <div class="muted" id="resultCount">Loading BrandListMaster...</div>
+ <div class="tablewrap" style="margin-top:9px">
+  <table id="resultsTable">
+   <thead><tr><th>DEPT CODE</th><th>DEPT NAME</th><th>BRAND NAME</th><th>LATEST STATUS</th><th>MONTHS PRESENT</th></tr></thead>
+   <tbody><tr><td colspan="5">Connecting to master data...</td></tr></tbody>
+  </table>
+ </div>
+ <div class="pagination">
+  <span class="muted" id="pageInfo">—</span>
+  <div><button class="secondary" id="prevPage">PREVIOUS</button> <button class="secondary" id="nextPage">NEXT</button></div>
+ </div>
+</section>
+
+<section class="panel hidden" id="localPanel">
+ <div class="headrow"><h2>Browse Monthly Excel Files</h2><button class="secondary" id="hideExcelBtn">HIDE</button></div>
+ <p class="muted">Pilih workbook Excel bulanan yang tersimpan dalam peranti. Sheet perlu mempunyai kolum DEPT CODE, DEPT NAME dan BRAND dalam tiga kolum pertama. Data local akan digunakan untuk paparan carian.</p>
+ <input id="files" type="file" accept=".xlsx,.xls" multiple>
+ <div class="topmeta"><span class="muted" id="fileInfo">No file selected</span><button id="loadExcelBtn" disabled>LOAD LOCAL EXCEL</button></div>
+</section>
+<div class="muted" id="status" style="padding:4px 2px">Auto loading master data...</div>
+</main>
+<footer>Parkson Brand Movement Center · Data loaded from BrandListMaster</footer>
+<script>
+const $=id=>document.getElementById(id);
+const MASTER_API='https://script.google.com/macros/s/AKfycbwMabxNEGNefb1LKfmPE25F9A-ZS1VBrQJgipcxTFFJRCcU0eN8bkCvuyzdo7xpx3N8/exec';
+const PAGE_SIZE=50;
+let months=[],registryRows=[],searchRows=[],page=0,latestMonthKey='',selectedFiles=[];
+const monthNames=['','January','February','March','April','May','June','July','August','September','October','November','December'];
+const monthMap={january:1,jan:1,february:2,feb:2,march:3,mar:3,april:4,apr:4,may:5,june:6,jun:6,july:7,jul:7,august:8,aug:8,september:9,sep:9,october:10,oct:10,november:11,nov:11,december:12,dec:12};
+function clean(v){return String(v??'').trim().replace(/\\s+/g,' ')}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function monthKey(m){return `${m.year}-${String(m.month).padStart(2,'0')}`}
+function monthLabel(k){let [y,m]=k.split('-').map(Number);return `${monthNames[m]} ${y}`}
+function recordKey(r){return `${clean(r.code).toUpperCase()}|${clean(r.dept).toUpperCase()}|${clean(r.brand).toUpperCase()}`}
+function setStatus(s){$('status').textContent=s}
+function fetchBrandAPI(params){return new Promise((resolve,reject)=>{const cb='brandcb_'+Date.now()+'_'+Math.floor(Math.random()*100000);const script=document.createElement('script');const query=new URLSearchParams({...params,callback:cb});window[cb]=result=>{delete window[cb];script.remove();if(result&&result.success)resolve(result);else reject(new Error(result?.message||'API error'))};script.onerror=()=>{delete window[cb];script.remove();reject(new Error('Tidak dapat menghubungi Apps Script API'))};script.src=MASTER_API+'?'+query.toString();document.body.appendChild(script)})}
+function uniqueMonthRecords(rows){const map=new Map();rows.forEach(r=>{if(r.code&&r.dept&&r.brand)map.set(recordKey(r),r)});return [...map.values()]}
+function classifyLatestStatus(present,keys,latest){
+ if(!latest)return 'NO RECORD';
+ if(!present.has(latest)){if(!present.size)return 'NO RECORD';let i=keys.indexOf(latest),prev=i>0?keys.slice(Math.max(0,i-2),i):[];return prev.length===2&&prev.every(k=>!present.has(k))?'POSSIBLE OUT':'MISSING 1 MONTH'}
+ let i=keys.indexOf(latest),prev=i>0?keys[i-1]:'';
+ if(prev&&present.has(prev))return 'ACTIVE';
+ if(present.size===1)return 'IN';
+ return 'RETURNED'
+}
+async function loadMasterData(){
+ setStatus('Mengambil registry dan sejarah bulanan dari BrandListMaster...');
+ $('sourceBadge').textContent='LOADING';
+ try{
+  const result=await fetchBrandAPI({action:'registry'});
+  registryRows=(result.registry||[]).slice(1).map(r=>({code:clean(r[0]),dept:clean(r[1]),brand:clean(r[2]),first:clean(r[3]),last:clean(r[4]),count:Number(r[5])||0}));
+  const map=new Map();
+  (result.monthRegistry||[]).slice(1).forEach(r=>{let k=clean(r[0]);if(/^\\d{4}-\\d{2}$/.test(k)){let [year,month]=k.split('-').map(Number);map.set(k,{year,month,label:clean(r[1])||monthLabel(k),data:[]})}});
+  months=[...map.values()].sort((a,b)=>a.year-b.year||a.month-b.month);
+  if(!months.length)throw new Error('MonthRegistry kosong atau format bulan tidak sah');
+  let done=0;
+  for(let i=0;i<months.length;i+=5){let batch=months.slice(i,i+5);let res=await Promise.all(batch.map(m=>fetchBrandAPI({action:'history',month:monthKey(m)})));res.forEach((p,j)=>batch[j].data=uniqueMonthRecords((p.data||[]).map(r=>({code:clean(r[2]),dept:clean(r[3]),brand:clean(r[4])}))));done+=batch.length;setStatus(`Loading month history ${done}/${months.length}...`)}
+  latestMonthKey=monthKey(months[months.length-1]);buildSearchRows();
+  $('sourceBadge').textContent='MASTER DATA';$('latestLabel').textContent='Latest month: '+monthLabel(latestMonthKey);$('monthCount').textContent=months.length+' months loaded';
+  renderSummary();page=0;renderResults();setStatus(`Loaded ${registryRows.length} registry brands across ${months.length} months.`);
+ }catch(e){$('sourceBadge').textContent='LOAD ERROR';setStatus('Error: '+e.message);$('resultsTable').querySelector('tbody').innerHTML=`<tr><td colspan="5">${esc(e.message)}</td></tr>`}
+}
+function buildSearchRows(){
+ const keys=months.map(monthKey),by=new Map();
+ months.forEach(m=>m.data.forEach(r=>{let k=recordKey(r);if(!by.has(k))by.set(k,{...r,present:new Set()});by.get(k).present.add(monthKey(m))}));
+ const seen=new Set();
+ searchRows=registryRows.map(r=>{let k=recordKey(r);seen.add(k);let h=by.get(k),p=h?h.present:new Set(),arr=[...p].sort();return {...r,latest:classifyLatestStatus(p,keys,latestMonthKey),present:arr,monthsPresent:arr.length}});
+ for(const [k,r] of by){if(!seen.has(k)){let arr=[...r.present].sort();searchRows.push({...r,latest:classifyLatestStatus(r.present,keys,latestMonthKey),present:arr,monthsPresent:arr.length})}}
+}
+function renderSummary(){
+ let idx=months.findIndex(m=>monthKey(m)===latestMonthKey),cur=months[idx],prev=idx>0?months[idx-1]:null;
+ if(!cur){$('summaryLine').textContent='No monthly comparison available';return}
+ let ins=0,outs=0;if(prev){let a=new Set(cur.data.map(recordKey)),b=new Set(prev.data.map(recordKey));ins=cur.data.filter(r=>!b.has(recordKey(r))).length;outs=prev.data.filter(r=>!a.has(recordKey(r))).length}
+ let active=searchRows.filter(r=>r.latest==='ACTIVE').length,returned=searchRows.filter(r=>r.latest==='RETURNED').length,possible=searchRows.filter(r=>r.latest==='POSSIBLE OUT').length;
+ $('summaryLine').textContent=`${cur.data.length} brands · IN ${prev?ins:'—'} · OUT ${prev?outs:'—'} · ACTIVE ${active} · RETURNED ${returned} · POSSIBLE OUT ${possible} ${prev?'· vs '+monthLabel(monthKey(prev)):''}`;
+}
+function statusClass(s){return s==='ACTIVE'||s==='IN'?'active':s==='RETURNED'?'returned':s==='POSSIBLE OUT'?'possible':s==='MISSING 1 MONTH'?'missing':'neutral'}
+function statusDescription(s){
+ return s==='ACTIVE'?'Brand ada dalam bulan terkini dan bulan sebelumnya':
+ s==='RETURNED'?'Brand muncul semula selepas bulan tanpa rekod':
+ s==='POSSIBLE OUT'?'Tiada rekod sekurang-kurangnya dua bulan berturut-t turut; bukan bukti kaunter tutup':
+ s==='MISSING 1 MONTH'?'Tiada rekod dalam bulan terkini, tetapi sejarah belum cukup untuk klasifikasi Possible Out':
+ s==='IN'?'Brand baru muncul dalam sejarah yang dimuatkan':'Tiada rekod brand dalam data bulan dimuatkan'
+}
+function matches(r,q){if(!q)return true;let terms=q.toLowerCase().split(/\\s+/).filter(Boolean),hay=[r.code,r.dept,r.brand].join(' ').toLowerCase();return terms.every(t=>hay.includes(t))}
+function renderResults(){
+ let q=clean($('searchBox').value),status=$('statusFilter').value;
+ let found=searchRows.filter(r=>matches(r,q)&&(status==='ALL'||r.latest===status)).sort((a,b)=>a.code.localeCompare(b.code,undefined,{numeric:true})||a.brand.localeCompare(b.brand));
+ let total=found.length,pages=Math.max(1,Math.ceil(total/PAGE_SIZE));page=Math.min(Math.max(0,page),pages-1);let slice=found.slice(page*PAGE_SIZE,(page+1)*PAGE_SIZE);
+ $('resultCount').textContent=`${total.toLocaleString()} brand/dept found${q?' · Search: '+q:''}`;
+ let body=slice.length?slice.map(r=>`<tr><td><b>${esc(r.code)}</b></td><td>${esc(r.dept)}</td><td><b>${esc(r.brand)}</b></td><td><span class="status ${statusClass(r.latest)}" title="${esc(statusDescription(r.latest))}">${esc(r.latest)}</span></td><td>${r.monthsPresent}</td></tr>`).join(''):'<tr><td colspan="5" style="text-align:center;padding:28px;color:#888">No brand found. Try another search.</td></tr>';
+ $('resultsTable').innerHTML='<thead><tr><th>DEPT CODE</th><th>DEPT NAME</th><th>BRAND NAME</th><th>LATEST STATUS</th><th>MONTHS PRESENT</th></tr></thead><tbody>'+body+'</tbody>';
+ $('pageInfo').textContent=`Page ${page+1}/${pages} · Showing ${slice.length} of ${total}`;$('prevPage').disabled=page<=0;$('nextPage').disabled=page>=pages-1;
+}
+function findDataSheets(wb){let found=[];for(const name of wb.SheetNames){let rows=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:''});for(let i=0;i<Math.min(rows.length,20);i++){let h=rows[i].slice(0,3).map(x=>clean(x).toUpperCase());if(h[0]==='DEPT CODE'&&h[1]==='DEPT NAME'&&(h[2]==='BRAND'||h[2]==='BRAND NAME')){let data=rows.slice(i+1).map(r=>({code:clean(r[0]),dept:clean(r[1]),brand:clean(r[2])})).filter(r=>r.code&&r.dept&&r.brand);found.push({name,data});break}}}return found}
+function monthFromText(s){s=String(s).toLowerCase();for(const [n,v] of Object.entries(monthMap))if(new RegExp('(^|[^a-z])'+n+'([^a-z]|$)').test(s))return v;return 0}
+function yearFromText(s){let m=String(s).match(/20\\d{2}/);return m?Number(m[0]):new Date().getFullYear()}
+$('excelViewBtn').onclick=()=>{$('localPanel').classList.toggle('hidden');$('excelViewBtn').textContent=$('localPanel').classList.contains('hidden')?'VIEW LOCAL EXCEL ▾':'HIDE LOCAL EXCEL ▴'};
+$('hideExcelBtn').onclick=()=>{$('localPanel').classList.add('hidden');$('excelViewBtn').textContent='VIEW LOCAL EXCEL ▾'};
+$('files').onchange=()=>{selectedFiles=[...$('files').files];$('fileInfo').textContent=selectedFiles.length+' file(s) selected';$('loadExcelBtn').disabled=!selectedFiles.length};
+$('loadExcelBtn').onclick=async()=>{
+ try{let parsed=[];for(const f of selectedFiles){let wb=XLSX.read(await f.arrayBuffer(),{type:'array'});for(const sh of findDataSheets(wb)){let label=f.name+' '+sh.name,mo=monthFromText(label);if(mo)parsed.push({year:yearFromText(label),month:mo,label,data:sh.data})}}
+ let by=new Map();parsed.forEach(m=>by.set(`${m.year}-${String(m.month).padStart(2,'0')}`,m));months=[...by.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(x=>x[1]);if(!months.length)throw new Error('No valid month sheets found. Include month/year in file or sheet name.');
+ latestMonthKey=monthKey(months[months.length-1]);registryRows=[];buildSearchRows();$('sourceBadge').textContent='LOCAL EXCEL';$('latestLabel').textContent='Latest month: '+monthLabel(latestMonthKey);$('monthCount').textContent=months.length+' local months';renderSummary();page=0;renderResults();setStatus('Loaded local Excel data.');}
+ catch(e){setStatus('Excel error: '+e.message)}
+};
+$('searchBox').oninput=()=>{page=0;renderResults()};$('statusFilter').onchange=()=>{page=0;renderResults()};$('prevPage').onclick=()=>{page--;renderResults()};$('nextPage').onclick=()=>{page++;renderResults()};
+window.addEventListener('DOMContentLoaded',loadMasterData);
+</script>
+</body>
+</html>
