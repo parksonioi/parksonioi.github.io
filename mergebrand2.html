@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parkson Brand Movement Center</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<style>
+:root{
+  --wine:#641d38;--wine2:#842b4d;--gold:#c8a45d;--ink:#1c1c1e;
+  --muted:#8e8e93;--bg:#f2f2f7;--line:#e5e5ea;--white:#fff;
+  --green:#34c759;--greenbg:#e8f8ed;--red:#ff3b30;--redbg:#ffeceb;
+  --blue:#007aff;--bluebg:#e8f2ff;--amber:#ff9500;--amberbg:#fff4e5;
+  --card-shadow:0 2px 8px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:#f7f7fa;
+  color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Segoe UI",Roboto,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+header{
+  background:#fff;
+  border-bottom:1px solid var(--line);
+  padding:14px 18px;
+}
+.wrap{max-width:1280px;margin:auto}
+.topline{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brandmark{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--wine);font-weight:800}
+h1{font-size:20px;margin:6px 0 2px;font-weight:700;letter-spacing:-.01em;color:var(--ink)}
+header p{margin:0;color:var(--muted);font-size:12px}
+main{max-width:1280px;margin:12px auto;padding:0 14px 40px}
+
+/* === STICKY TOP AREA === */
+.toparea{
+  position:sticky;
+  top:0;
+  z-index:50;
+  background:#f7f7fa;
+  padding:8px 0 10px;
+  margin-bottom:4px;
+}
+.searchbar{
+  display:flex;
+  gap:8px;
+  align-items:center;
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:8px 12px;
+  box-shadow:var(--card-shadow);
+}
+.searchbar input{
+  flex:1;
+  border:0;
+  outline:none;
+  font-size:15px;
+  font-weight:600;
+  padding:6px 4px;
+  background:transparent;
+  min-width:0;
+}
+.searchbar input::placeholder{color:#b0aab2;font-weight:500}
+.searchbar select{
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:8px 10px;
+  font-size:12px;
+  font-weight:700;
+  background:#fbfbfd;
+  color:var(--wine);
+  outline:none;
+  cursor:pointer;
+}
+.searchbar select:focus{border-color:var(--gold)}
+
+/* === COMPACT SUMMARY ROW === */
+.summaryrow{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  align-items:center;
+  margin-top:8px;
+  font-size:11px;
+  font-weight:700;
+  color:var(--muted);
+}
+.summaryrow .sitem{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:99px;
+  padding:4px 10px;
+  white-space:nowrap;
+}
+.summaryrow .sitem b{color:var(--wine);font-weight:800}
+.summaryrow .sitem.green b{color:var(--green)}
+.summaryrow .sitem.red b{color:var(--red)}
+.summaryrow .sitem.blue b{color:var(--blue)}
+.summaryrow .sitem.amber b{color:var(--amber)}
+.summaryrow .monthbadge{
+  background:var(--wine);
+  color:#fff;
+  border-color:var(--wine);
+}
+.summaryrow .monthbadge b{color:#fff}
+
+/* === TABLE === */
+.tablewrap{
+  overflow:auto;
+  border:1px solid var(--line);
+  border-radius:14px;
+  background:#fff;
+  box-shadow:var(--card-shadow);
+}
+table{border-collapse:collapse;width:100%;font-size:13px;min-width:650px}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid #eee8ec;white-space:nowrap}
+th{
+  position:sticky;top:0;
+  background:#f7f0f3;
+  color:var(--wine);
+  font-size:10px;
+  letter-spacing:.05em;
+  z-index:1;
+  font-weight:800;
+  text-transform:uppercase;
+}
+tbody tr{transition:background .15s ease}
+tbody tr:hover{background:#fcf8fa}
+tbody tr:last-child td{border-bottom:0}
+
+/* === PILLS === */
+.pill{
+  display:inline-block;
+  border-radius:99px;
+  padding:5px 10px;
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:.03em;
+  text-transform:uppercase;
+}
+.pill-active{background:var(--greenbg);color:var(--green)}
+.pill-returned{background:var(--bluebg);color:var(--blue)}
+.pill-possible{background:var(--redbg);color:var(--red)}
+.pill-gap{background:var(--amberbg);color:var(--amber)}
+.pill-neutral{background:#f0edf0;color:#625b63}
+
+.empty{text-align:center;padding:36px 16px;color:var(--muted);font-size:14px}
+
+/* === PAGINATION === */
+.pagination{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px}
+button{
+  border:0;
+  border-radius:999px;
+  padding:9px 18px;
+  background:#f0edf0;
+  color:var(--wine);
+  font-size:12px;
+  font-weight:700;
+  cursor:pointer;
+  box-shadow:inset 0 0 0 1px #e5dce2;
+  transition:filter .18s ease;
+}
+button:hover{filter:brightness(.97)}
+button:disabled{opacity:.45;cursor:not-allowed}
+
+.note{font-size:12px;line-height:1.55;color:var(--muted)}
+
+footer{text-align:center;padding:10px 16px 30px;color:#a8a2ad;font-size:11px}
+.hidden{display:none!important}
+
+@media(max-width:760px){
+  main{padding:0 10px 30px}
+  .searchbar{flex-wrap:wrap}
+  .searchbar input{flex:1 1 100%}
+  .searchbar select{flex:1}
+  .summaryrow{font-size:10px}
+  .summaryrow .sitem{padding:3px 8px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="topline">
+      <div class="brandmark">PARKSON · ISR MULTI DEPT</div>
+      <div class="brandmark">BRAND INTELLIGENCE</div>
+    </div>
+    <h1>Brand Movement Center</h1>
+    <p id="status">Memuatkan data master...</p>
+  </div>
+</header>
+
+<main>
+  <!-- === STICKY TOP: SEARCH + SUMMARY === -->
+  <div class="toparea">
+    <div class="searchbar">
+      <input id="searchBox" type="search" placeholder="Cari Dept Code, Dept Name atau Brand...">
+      <select id="statusFilter">
+        <option value="ALL">All Statuses</option>
+        <option>ACTIVE</option>
+        <option>RETURNED</option>
+        <option>POSSIBLE OUT</option>
+        <option>MISSING 1 MONTH</option>
+        <option>NO RECORD</option>
+        <option>IN</option>
+      </select>
+    </div>
+    <div class="summaryrow" id="summaryRow">
+      <!-- filled by JS -->
+    </div>
+  </div>
+
+  <!-- === TABLE === -->
+  <div class="tablewrap">
+    <table id="resultsTable">
+      <thead>
+        <tr>
+          <th>DEPT CODE</th>
+          <th>DEPT NAME</th>
+          <th>BRAND NAME</th>
+          <th>LATEST STATUS</th>
+          <th>FIRST SEEN</th>
+          <th>LAST SEEN</th>
+          <th>MONTHS PRESENT</th>
+        </tr>
+      </thead>
+      <tbody><tr><td colspan="7" class="empty">Memuatkan data...</td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="pagination">
+    <span class="note" id="resultCount">—</span>
+    <div style="display:flex;gap:8px">
+      <button id="prevPage">PREVIOUS</button>
+      <button id="nextPage">NEXT</button>
+    </div>
+  </div>
+</main>
+
+<footer>Parkson Brand Movement Center · Auto-loaded from BrandListMaster</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const MASTER_API = 'https://script.google.com/macros/s/AKfycbwMabxNEGNefb1LKfmPE25F9A-ZS1VBrQJgipcxTFFJRCcU0eN8bkCvuyzdo7xpx3N8/exec';
+const PAGE_SIZE = 50;
+
+let months = [];
+let registryRows = [];
+let searchRows = [];
+let page = 0;
+let latestMonthKey = '';
+
+const monthNames = ['','January','February','March','April','May','June','July','August','September','October','November','December'];
+const monthMap = {january:1,jan:1,february:2,feb:2,march:3,mar:3,april:4,apr:4,may:5,june:6,jun:6,july:7,jul:7,august:8,aug:8,september:9,sep:9,october:10,oct:10,november:11,nov:11,december:12,dec:12};
+
+function clean(v){ return String(v ?? '').trim().replace(/\s+/g,' '); }
+function esc(v){ return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function monthKey(m){ return `${m.year}-${String(m.month).padStart(2,'0')}`; }
+function monthLabel(k){ const [y,m] = k.split('-').map(Number); return `${monthNames[m]} ${y}`; }
+function recordKey(r){ return `${clean(r.code).toUpperCase()}|${clean(r.dept).toUpperCase()}|${clean(r.brand).toUpperCase()}`; }
+function setStatus(msg){ $('status').textContent = msg; }
+
+/* ---------- API ---------- */
+function fetchBrandAPI(params){
+  return new Promise((resolve, reject) => {
+    const cb = 'brandcb_' + Date.now() + '_' + Math.floor(Math.random()*100000);
+    const script = document.createElement('script');
+    const query = new URLSearchParams({ ...params, callback: cb });
+    window[cb] = result => {
+      delete window[cb];
+      script.remove();
+      if(result && result.success) resolve(result);
+      else reject(new Error(result?.message || 'API returned an error'));
+    };
+    script.onerror = () => {
+      delete window[cb];
+      script.remove();
+      reject(new Error('Tidak dapat menghubungi Apps Script API'));
+    };
+    script.src = MASTER_API + '?' + query.toString();
+    document.body.appendChild(script);
+  });
+}
+
+function uniqueMonthRecords(rows){
+  const map = new Map();
+  rows.forEach(r => { if(r.code && r.dept && r.brand) map.set(recordKey(r), r); });
+  return [...map.values()];
+}
+
+/* ---------- Status classification ---------- */
+function classifyLatestStatus(presentSet, sortedMonthKeys, latestKey){
+  if(!latestKey) return 'NO RECORD';
+  if(!presentSet.has(latestKey)){
+    if(!presentSet.size) return 'NO RECORD';
+    const idx = sortedMonthKeys.indexOf(latestKey);
+    const prevKeys = idx > 0 ? sortedMonthKeys.slice(Math.max(0, idx-2), idx) : [];
+    if(prevKeys.length === 2 && prevKeys.every(k => !presentSet.has(k))) return 'POSSIBLE OUT';
+    return 'MISSING 1 MONTH';
+  }
+  const idx = sortedMonthKeys.indexOf(latestKey);
+  const prevKey = idx > 0 ? sortedMonthKeys[idx-1] : '';
+  if(prevKey && presentSet.has(prevKey)) return 'ACTIVE';
+  if(presentSet.size === 1) return 'IN';
+  return 'RETURNED';
+}
+
+/* ---------- Master data ---------- */
+async function loadMasterData(){
+  setStatus('Mengambil registry dan senarai bulan...');
+
+  try {
+    const result = await fetchBrandAPI({ action: 'registry' });
+    registryRows = (result.registry || []).slice(1).map(r => ({
+      code: clean(r[0]), dept: clean(r[1]), brand: clean(r[2]),
+      first: clean(r[3]), last: clean(r[4]), count: Number(r[5]) || 0
+    }));
+
+    const monthMapByKey = new Map();
+    (result.monthRegistry || []).slice(1).forEach(r => {
+      const k = clean(r[0]);
+      if(!/^\d{4}-\d{2}$/.test(k)) return;
+      const [year, month] = k.split('-').map(Number);
+      monthMapByKey.set(k, { year, month, label: clean(r[1]) || monthLabel(k), data: [] });
+    });
+
+    months = [...monthMapByKey.values()].sort((a,b) => a.year - b.year || a.month - b.month);
+    if(!months.length) throw new Error('MonthRegistry kosong atau format bulan tidak sah.');
+
+    setStatus(`Registry ${registryRows.length} brand unik · memuatkan ${months.length} bulan...`);
+
+    let completed = 0;
+    const concurrency = 5;
+    for(let i = 0; i < months.length; i += concurrency){
+      const batch = months.slice(i, i + concurrency);
+      const res = await Promise.all(batch.map(m => fetchBrandAPI({ action: 'history', month: monthKey(m) })));
+      res.forEach((payload, j) => {
+        batch[j].data = uniqueMonthRecords(
+          (payload.data || []).map(r => ({ code: clean(r[2]), dept: clean(r[3]), brand: clean(r[4]) }))
+        );
+      });
+      completed += batch.length;
+      setStatus(`Memuatkan sejarah bulan... ${completed}/${months.length}`);
+    }
+
+    latestMonthKey = monthKey(months[months.length - 1]);
+    buildSearchRowsFromRegistry();
+    setStatus(`Siap · ${registryRows.length} brand unik · ${months.length} bulan · terkini ${monthLabel(latestMonthKey)}`);
+    page = 0;
+    renderResults();
+    renderSummaryRow();
+
+  } catch(err){
+    console.error(err);
+    setStatus('Ralat: ' + err.message);
+    $('resultsTable').innerHTML =
+      '<thead><tr><th>DEPT CODE</th><th>DEPT NAME</th><th>BRAND NAME</th>' +
+      '<th>LATEST STATUS</th><th>FIRST SEEN</th><th>LAST SEEN</th><th>MONTHS PRESENT</th>' +
+      '</tr></thead><tbody><tr><td colspan="7" class="empty">Gagal memuatkan data: ' + esc(err.message) + '</td></tr></tbody>';
+  }
+}
+
+function buildSearchRowsFromRegistry(){
+  const sortedKeys = months.map(monthKey);
+  const byBrand = new Map();
+
+  months.forEach(m => m.data.forEach(r => {
+    const k = recordKey(r);
+    if(!byBrand.has(k)){
+      byBrand.set(k, { code: r.code, dept: r.dept, brand: r.brand, present: new Set() });
+    }
+    byBrand.get(k).present.add(monthKey(m));
+  }));
+
+  const seenKeys = new Set();
+  searchRows = registryRows.map(r => {
+    const k = recordKey(r);
+    seenKeys.add(k);
+    const hist = byBrand.get(k);
+    const present = hist ? hist.present : new Set();
+    const presentArr = [...present].sort();
+    const latest = classifyLatestStatus(present, sortedKeys, latestMonthKey);
+
+    return {
+      code: r.code, dept: r.dept, brand: r.brand,
+      latest,
+      present: presentArr,
+      firstSeen: presentArr[0] || '',
+      lastSeen: presentArr[presentArr.length - 1] || '',
+      monthsPresent: presentArr.length
+    };
+  });
+
+  for(const [k, hist] of byBrand.entries()){
+    if(seenKeys.has(k)) continue;
+    const presentArr = [...hist.present].sort();
+    searchRows.push({
+      code: hist.code, dept: hist.dept, brand: hist.brand,
+      latest: classifyLatestStatus(hist.present, sortedKeys, latestMonthKey),
+      present: presentArr,
+      firstSeen: presentArr[0] || '',
+      lastSeen: presentArr[presentArr.length - 1] || '',
+      monthsPresent: presentArr.length
+    });
+  }
+}
+
+/* ---------- Compact summary row (one line) ---------- */
+function renderSummaryRow(){
+  if(!latestMonthKey || !months.length){
+    $('summaryRow').innerHTML = '';
+    return;
+  }
+
+  const latestIdx = months.findIndex(m => monthKey(m) === latestMonthKey);
+  const latest = months[latestIdx];
+  const previous = latestIdx > 0 ? months[latestIdx - 1] : null;
+
+  const latestCount = latest.data.length;
+  const prevCount = previous ? previous.data.length : 0;
+  const delta = latestCount - prevCount;
+
+  let activeCount = 0, returnedCount = 0, possibleCount = 0, otherCount = 0;
+  searchRows.forEach(r => {
+    if(r.latest === 'ACTIVE') activeCount++;
+    else if(r.latest === 'RETURNED') returnedCount++;
+    else if(r.latest === 'POSSIBLE OUT') possibleCount++;
+    else otherCount++;
+  });
+
+  let brandIn = 0, brandOut = 0;
+  if(previous){
+    const latestSet = new Set(latest.data.map(recordKey));
+    const prevSet = new Set(previous.data.map(recordKey));
+    brandIn = latest.data.filter(r => !prevSet.has(recordKey(r))).length;
+    brandOut = previous.data.filter(r => !latestSet.has(recordKey(r))).length;
+  }
+
+  const deltaText = delta === 0 ? '0' : (delta > 0 ? '+' + delta : String(delta));
+  const deltaCls = delta > 0 ? 'green' : (delta < 0 ? 'red' : '');
+
+  $('summaryRow').innerHTML = `
+    <span class="sitem monthbadge"><b>${esc(latest.label || monthLabel(latestMonthKey))}</b></span>
+    <span class="sitem">Total <b>${latestCount.toLocaleString()}</b></span>
+    <span class="sitem ${deltaCls}">Δ <b>${deltaText}</b></span>
+    <span class="sitem green">IN <b>${previous ? brandIn.toLocaleString() : '—'}</b></span>
+    <span class="sitem red">OUT <b>${previous ? brandOut.toLocaleString() : '—'}</b></span>
+    <span class="sitem">ACTIVE <b>${activeCount.toLocaleString()}</b></span>
+    <span class="sitem blue">RETURNED <b>${returnedCount.toLocaleString()}</b></span>
+    <span class="sitem amber">POSSIBLE OUT <b>${possibleCount.toLocaleString()}</b></span>
+    <span class="sitem">OTHER <b>${otherCount.toLocaleString()}</b></span>
+  `;
+}
+
+/* ---------- Rendering ---------- */
+function statusClass(s){
+  if(s === 'ACTIVE' || s === 'IN') return 'pill-active';
+  if(s === 'RETURNED') return 'pill-returned';
+  if(s === 'POSSIBLE OUT') return 'pill-possible';
+  if(s === 'MISSING 1 MONTH') return 'pill-gap';
+  return 'pill-neutral';
+}
+
+function matchesQuery(r, q){
+  if(!q) return true;
+  const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const hay = [r.code, r.dept, r.brand].join(' ').toLowerCase();
+  return terms.every(t => hay.includes(t));
+}
+
+function renderResults(){
+  const q = clean($('searchBox').value);
+  const status = $('statusFilter').value;
+
+  let found = searchRows.filter(r =>
+    matchesQuery(r, q) &&
+    (status === 'ALL' || r.latest === status)
+  );
+
+  found.sort((a,b) =>
+    a.code.localeCompare(b.code, undefined, {numeric:true}) ||
+    a.brand.localeCompare(b.brand)
+  );
+
+  const total = found.length;
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  if(page >= pages) page = pages - 1;
+  if(page < 0) page = 0;
+
+  const slice = found.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+
+  const head = '<thead><tr>' +
+    '<th>DEPT CODE</th><th>DEPT NAME</th><th>BRAND NAME</th>' +
+    '<th>LATEST STATUS</th><th>FIRST SEEN</th><th>LAST SEEN</th><th>MONTHS PRESENT</th>' +
+    '</tr></thead>';
+
+  const body = slice.length
+    ? slice.map(r =>
+        `<tr>
+          <td><b>${esc(r.code)}</b></td>
+          <td>${esc(r.dept)}</td>
+          <td><b>${esc(r.brand)}</b></td>
+          <td><span class="pill ${statusClass(r.latest)}">${esc(r.latest)}</span></td>
+          <td>${esc(r.firstSeen || '—')}</td>
+          <td>${esc(r.lastSeen || '—')}</td>
+          <td>${Number(r.monthsPresent) || 0}</td>
+        </tr>`).join('')
+    : '<tr><td colspan="7" class="empty">Tiada brand ditemui. Cuba kata carian lain.</td></tr>';
+
+  $('resultsTable').innerHTML = head + '<tbody>' + body + '</tbody>';
+  $('resultCount').textContent = `${total.toLocaleString()} brand/dept · ${months.length} bulan dianalisis` + (q ? ' · Carian: ' + q : '');
+  $('prevPage').disabled = page <= 0;
+  $('nextPage').disabled = page >= pages - 1;
+}
+
+/* ---------- Wiring ---------- */
+$('searchBox').addEventListener('input', () => { page = 0; renderResults(); });
+$('statusFilter').addEventListener('change', () => { page = 0; renderResults(); });
+$('prevPage').addEventListener('click', () => { page = Math.max(0, page - 1); renderResults(); });
+$('nextPage').addEventListener('click', () => { page++; renderResults(); });
+
+/* ---------- AUTO-LOAD ON OPEN ---------- */
+loadMasterData();
+</script>
+</body>
+</html>
