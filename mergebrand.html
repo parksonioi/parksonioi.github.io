@@ -304,11 +304,17 @@ function classifyLatestStatus(presentSet, sortedMonthKeys, latestKey){
   if(!latestKey) return 'NO RECORD';
   if(!presentSet.has(latestKey)){
     if(!presentSet.size) return 'NO RECORD';
+
     const idx = sortedMonthKeys.indexOf(latestKey);
-    const prevKeys = idx > 0 ? sortedMonthKeys.slice(Math.max(0, idx-2), idx) : [];
-    if(prevKeys.length === 2 && prevKeys.every(k => !presentSet.has(k))) return 'POSSIBLE OUT';
-    return 'MISSING 1 MONTH';
+    const prevKey = idx > 0 ? sortedMonthKeys[idx-1] : '';
+
+    // Ada dalam bulan sebelumnya (Oct) → MISSING 1 MONTH
+    if(prevKey && presentSet.has(prevKey)) return 'MISSING 1 MONTH';
+
+    // Tiada dalam bulan sebelumnya → POSSIBLE OUT (2 bulan berturut-turut tiada)
+    return 'POSSIBLE OUT';
   }
+
   const idx = sortedMonthKeys.indexOf(latestKey);
   const prevKey = idx > 0 ? sortedMonthKeys[idx-1] : '';
   if(prevKey && presentSet.has(prevKey)) return 'ACTIVE';
