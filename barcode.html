@@ -1,1036 +1,909 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <title>Auto POS Barcode System</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-
-    <!-- ===== CDN / LIBRARY ===== -->
-    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-
-    <!-- ===== CSS TERPUSAT ===== -->
-    <link rel="stylesheet" href="common.css">
-    <link rel="stylesheet" href="ui1.css">
-    <script src="common.js"></script>
-    <link rel="stylesheet" href="/info-box.css">
-<script src="/notes.js" defer></script>
-    <!-- ===== CSS KHUSUS BARCODE ===== -->
-    <style>
-        /* ===== MAIN WRAPPER ===== */
-        .wrapper {
-            display: flex;
-            flex-direction: column;
-            padding: 16px 16px 24px;
-            gap: 16px;
-            flex: 1;
-        }
-
-        /* ===== INPUT SECTION ===== */
-        .input-section {
-            background: #ffffff;
-            border-radius: 20px;
-            padding: 20px 18px;
-            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
-            border: 0.5px solid rgba(60, 60, 67, 0.06);
-        }
-
-        .input-row {
-            display: flex;
-            gap: 10px;
-            margin-bottom: 12px;
-        }
-
-        .input-row .field {
-            flex: 1;
-        }
-
-        .input-row .field.small {
-            flex: 0.6;
-        }
-
-        .input-row .field.large {
-            flex: 1.4;
-        }
-
-        .field label {
-            display: block;
-            font-size: 11px;
-            font-weight: 600;
-            color: #8e8e93;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            margin-bottom: 4px;
-        }
-
-        .field input {
-            width: 100%;
-            padding: 14px 14px;
-            border-radius: 14px;
-            border: 1.5px solid #e5e5ea;
-            font-size: 16px;
-            font-weight: 500;
-            font-family: inherit;
-            background: #f8f8fc;
-            color: #1c1c1e;
-            transition: all 0.2s;
-            -webkit-appearance: none;
-        }
-
-        .field input:focus {
-            outline: none;
-            border-color: #E30613;
-            background: #ffffff;
-            box-shadow: 0 0 0 4px rgba(227, 6, 19, 0.08);
-        }
-
-        .field input::placeholder {
-            color: #aeaeb2;
-            font-weight: 400;
-        }
-
-        /* ===== GENERATE BUTTON ===== */
-        .generate-btn {
-            width: 100%;
-            padding: 16px;
-            background: linear-gradient(135deg, #E30613, #b30510);
-            color: white;
-            border: none;
-            border-radius: 16px;
-            font-size: 17px;
-            font-weight: 600;
-            cursor: pointer;
-            font-family: inherit;
-            transition: all 0.2s;
-            box-shadow: 0 4px 16px rgba(227, 6, 19, 0.25);
-            letter-spacing: 0.3px;
-            margin-top: 4px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-        }
-
-        .generate-btn:active {
-            transform: scale(0.97);
-            box-shadow: 0 2px 8px rgba(227, 6, 19, 0.15);
-        }
-
-        /* ===== RECEIPT OUTPUT (Di Bawah Button Generate) ===== */
-        .receipt-output {
-            margin-top: 16px;
-            padding-top: 16px;
-            border-top: 1px solid rgba(60, 60, 67, 0.08);
-            display: none;
-            flex-direction: column;
-            align-items: center;
-        }
-
-        .receipt-output.active {
-            display: flex;
-        }
-
-        .receipt-output .code-label {
-            font-size: 12px;
-            font-weight: 500;
-            color: #8e8e93;
-            margin-bottom: 8px;
-        }
-
-        .receipt-output .code-display {
-            font-size: 14px;
-            font-weight: 600;
-            color: #1c1c1e;
-            background: #f2f2f7;
-            padding: 4px 14px;
-            border-radius: 12px;
-            margin-bottom: 12px;
-        }
-
-        /* ===== RECEIPT BARCODE & QR ===== */
-        .receipt-barcode-row {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            width: 100%;
-            gap: 12px;
-        }
-
-        .barcode-wrapper-receipt {
-            width: 100%;
-            max-width: 400px;
-            cursor: pointer;
-            touch-action: manipulation;
-            transition: transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94), box-shadow 0.3s;
-            border-radius: 12px;
-            background: #ffffff;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-            display: none;
-        }
-
-        .barcode-wrapper-receipt.show {
-            display: block;
-        }
-
-        .barcode-wrapper-receipt.zoomed {
-            transform: scale(1.6);
-            box-shadow: 0 8px 40px rgba(0, 0, 0, 0.18);
-            z-index: 50;
-            position: relative;
-        }
-
-        #receiptBarcode {
-            width: 100%;
-            height: auto;
-            display: block;
-            padding: 16px;
-            background: #ffffff;
-            border-radius: 12px;
-        }
-
-        /* ===== QR CODE ===== */
-        .qr-wrapper-receipt {
-            cursor: pointer;
-            touch-action: manipulation;
-            transition: transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94), box-shadow 0.3s;
-            border-radius: 12px;
-            background: #ffffff;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-            display: none;
-            padding: 12px;
-            margin-top: 4px;
-        }
-
-        .qr-wrapper-receipt.show {
-            display: inline-block;
-        }
-
-        .qr-wrapper-receipt.zoomed {
-            transform: scale(1.6);
-            box-shadow: 0 8px 40px rgba(0, 0, 0, 0.18);
-            z-index: 50;
-            position: relative;
-        }
-
-        #receiptQR {
-            display: block;
-        }
-
-        #receiptQR canvas {
-            width: 150px !important;
-            height: 150px !important;
-            border-radius: 6px;
-            background: #ffffff !important;
-            display: block;
-        }
-
-        .zoom-hint-receipt {
-            text-align: center;
-            font-size: 11px;
-            color: #8e8e93;
-            margin-top: 4px;
-        }
-
-        .zoom-hint-receipt span {
-            background: #f2f2f7;
-            padding: 2px 12px;
-            border-radius: 12px;
-            display: inline-block;
-        }
-
-        /* ===== SKU & STAFF SECTION ===== */
-        .sku-staff-section {
-            background: #ffffff;
-            border-radius: 20px;
-            padding: 20px 18px;
-            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
-            border: 0.5px solid rgba(60, 60, 67, 0.06);
-            display: flex;
-            flex-direction: column;
-            gap: 16px;
-        }
-
-        .sku-staff-section .row {
-            display: flex;
-            gap: 12px;
-            align-items: center;
-        }
-
-        .sku-staff-section .row .field {
-            flex: 1;
-        }
-
-        .sku-staff-section .row .field label {
-            font-size: 11px;
-            font-weight: 600;
-            color: #8e8e93;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            margin-bottom: 4px;
-            display: block;
-        }
-
-        .sku-staff-section .row .field input {
-            width: 100%;
-            padding: 12px 14px;
-            border-radius: 14px;
-            border: 1.5px solid #e5e5ea;
-            font-size: 15px;
-            font-weight: 500;
-            font-family: inherit;
-            background: #f8f8fc;
-            color: #1c1c1e;
-            transition: all 0.2s;
-            -webkit-appearance: none;
-        }
-
-        .sku-staff-section .row .field input:focus {
-            outline: none;
-            border-color: #E30613;
-            background: #ffffff;
-            box-shadow: 0 0 0 4px rgba(227, 6, 19, 0.08);
-        }
-
-        /* ===== SKU & STAFF BARCODE ===== */
-        .barcode-wrapper-small {
-            max-width: 200px;
-            width: 100%;
-            cursor: pointer;
-            touch-action: manipulation;
-            transition: transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94), box-shadow 0.3s;
-            border-radius: 12px;
-            background: #ffffff;
-            border: 1px solid #e5e5ea;
-            flex-shrink: 0;
-            display: none;
-            padding: 6px;
-        }
-
-        .barcode-wrapper-small.show {
-            display: block;
-        }
-
-        .barcode-wrapper-small.zoomed {
-            transform: scale(1.6);
-            box-shadow: 0 8px 40px rgba(0, 0, 0, 0.18);
-            z-index: 50;
-            position: relative;
-        }
-
-        .barcode-wrapper-small svg {
-            width: 100%;
-            height: auto;
-            display: block;
-            background: #ffffff;
-            border-radius: 8px;
-        }
-
-        /* ===== HISTORY ===== */
-        .history-section {
-            margin-top: 16px;
-            padding-top: 16px;
-            border-top: 0.5px solid rgba(60, 60, 67, 0.08);
-        }
-
-        .history-section .history-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 8px;
-        }
-
-        .history-section .history-header h4 {
-            font-size: 13px;
-            font-weight: 600;
-            color: #8e8e93;
-        }
-
-        .history-section .history-header .clear-btn {
-            font-size: 12px;
-            color: #E30613;
-            background: none;
-            border: none;
-            font-weight: 600;
-            cursor: pointer;
-            font-family: inherit;
-        }
-
-        .history-list {
-            display: flex;
-            gap: 8px;
-            overflow-x: auto;
-            padding: 4px 0 8px;
-            -webkit-overflow-scrolling: touch;
-            scrollbar-width: none;
-        }
-
-        .history-list::-webkit-scrollbar {
-            display: none;
-        }
-
-        .history-item {
-            background: #f2f2f7;
-            padding: 8px 14px;
-            border-radius: 12px;
-            font-size: 12px;
-            font-weight: 500;
-            color: #1c1c1e;
-            white-space: nowrap;
-            cursor: pointer;
-            transition: all 0.2s;
-            border: 0.5px solid rgba(60, 60, 67, 0.04);
-            flex-shrink: 0;
-        }
-
-        .history-item:active {
-            transform: scale(0.95);
-            background: #e5e5ea;
-        }
-
-        /* ===== TOAST ===== */
-        .toast {
-            position: fixed;
-            bottom: 30px;
-            left: 50%;
-            transform: translateX(-50%) translateY(20px);
-            background: rgba(28, 28, 30, 0.92);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            color: #fff;
-            padding: 12px 24px;
-            border-radius: 16px;
-            font-size: 14px;
-            font-weight: 500;
-            opacity: 0;
-            transition: all 0.35s cubic-bezier(0.25, 0.1, 0.25, 1);
-            pointer-events: none;
-            z-index: 999;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
-        }
-
-        .toast.show {
-            opacity: 1;
-            transform: translateX(-50%) translateY(0);
-        }
-
-        /* ===== RESPONSIVE ===== */
-        @media (max-width: 480px) {
-            .wrapper {
-                padding: 12px 12px 16px;
-            }
-
-            .input-section {
-                padding: 16px 14px;
-            }
-
-            .input-row {
-                flex-direction: column;
-                gap: 8px;
-            }
-
-            .input-row .field.small,
-            .input-row .field.large {
-                flex: 1;
-            }
-
-            .field input {
-                padding: 16px 14px;
-                font-size: 17px;
-            }
-
-            .generate-btn {
-                padding: 18px;
-                font-size: 17px;
-            }
-
-            .barcode-wrapper-receipt {
-                max-width: 300px;
-            }
-
-            .barcode-wrapper-receipt.zoomed {
-                transform: scale(1.4);
-            }
-
-            #receiptQR canvas {
-                width: 130px !important;
-                height: 130px !important;
-            }
-
-            .qr-wrapper-receipt.zoomed {
-                transform: scale(1.4);
-            }
-
-            .sku-staff-section {
-                padding: 16px 14px;
-            }
-
-            .sku-staff-section .row {
-                flex-direction: column;
-                align-items: stretch;
-            }
-
-            .barcode-wrapper-small {
-                max-width: 100%;
-                margin-top: 6px;
-            }
-
-            .history-item {
-                font-size: 11px;
-                padding: 6px 12px;
-            }
-
-            .receipt-output .code-display {
-                font-size: 12px;
-            }
-        }
-
-        @media (min-width: 481px) and (max-width: 768px) {
-            .input-row {
-                gap: 12px;
-            }
-
-            .input-row .field.small {
-                flex: 0.5;
-            }
-
-            .input-row .field.large {
-                flex: 1;
-            }
-
-            .barcode-wrapper-receipt {
-                max-width: 340px;
-            }
-
-            .barcode-wrapper-receipt.zoomed {
-                transform: scale(1.5);
-            }
-
-            .qr-wrapper-receipt.zoomed {
-                transform: scale(1.5);
-            }
-        }
-
-        @media (min-width: 769px) {
-            .wrapper {
-                padding: 20px 20px 30px;
-            }
-
-            .barcode-wrapper-receipt.zoomed {
-                transform: scale(1.8);
-            }
-
-            .qr-wrapper-receipt.zoomed {
-                transform: scale(1.8);
-            }
-
-            .barcode-wrapper-small.zoomed {
-                transform: scale(1.8);
-            }
-        }
-
-        /* ===== DARK MODE UNTUK ELEMEN KHUSUS BARCODE ===== */
-        @media (prefers-color-scheme: dark) {
-            .input-section {
-                background: #1c1c1e;
-                border-color: rgba(255, 255, 255, 0.06);
-            }
-
-            .sku-staff-section {
-                background: #1c1c1e;
-                border-color: rgba(255, 255, 255, 0.06);
-            }
-
-            .field input {
-                background: #2c2c2e;
-                border-color: #3a3a3c;
-                color: #f5f5f7;
-            }
-
-            .field input:focus {
-                border-color: #ff2d55;
-                background: #1c1c1e;
-                box-shadow: 0 0 0 4px rgba(255, 45, 85, 0.12);
-            }
-
-            .field label {
-                color: #8e8e93;
-            }
-
-            .generate-btn {
-                background: linear-gradient(135deg, #ff2d55, #cc1f42);
-                box-shadow: 0 4px 16px rgba(255, 45, 85, 0.25);
-            }
-
-            .barcode-wrapper-receipt {
-                background: #ffffff;
-            }
-
-            #receiptBarcode {
-                background: #ffffff;
-            }
-
-            .qr-wrapper-receipt {
-                background: #ffffff;
-            }
-
-            #receiptQR canvas {
-                background: #ffffff !important;
-            }
-
-            .barcode-wrapper-small {
-                background: #ffffff;
-                border-color: #3a3a3c;
-            }
-
-            .barcode-wrapper-small svg {
-                background: #ffffff;
-            }
-
-            .receipt-output .code-display {
-                background: #2c2c2e;
-                color: #f5f5f7;
-            }
-
-            .receipt-output .code-label {
-                color: #8e8e93;
-            }
-
-            .history-section {
-                border-top-color: rgba(255, 255, 255, 0.06);
-            }
-
-            .history-item {
-                background: #2c2c2e;
-                color: #f5f5f7;
-                border-color: rgba(255, 255, 255, 0.04);
-            }
-
-            .history-item:active {
-                background: #3a3a3c;
-            }
-
-            .toast {
-                background: rgba(44, 44, 46, 0.95);
-                color: #f5f5f7;
-            }
-
-            .history-section .history-header .clear-btn {
-                color: #ff2d55;
-            }
-
-            .zoom-hint-receipt span {
-                background: #2c2c2e;
-                color: #8e8e93;
-            }
-        }
-    </style>
+<meta charset="UTF-8">
+<title>Auto POS Barcode</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --bg:#f5f5f7;
+  --card:#ffffff;
+  --text:#1c1c1e;
+  --text-2:#48484a;
+  --muted:#8e8e93;
+  --border:rgba(60,60,67,.08);
+  --border-strong:rgba(60,60,67,.14);
+  --input:#f7f7fa;
+  --input-focus:#ffffff;
+  --red:#E30613;
+  --red-2:#c40511;
+  --blue:#007AFF;
+  --blue-2:#0062cc;
+  --shadow-1:0 1px 2px rgba(0,0,0,.03), 0 1px 8px rgba(0,0,0,.04);
+  --shadow-2:0 2px 6px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.06);
+  --shadow-red:0 4px 14px rgba(227,6,19,.22);
+  --shadow-blue:0 4px 14px rgba(0,122,255,.22);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#000;
+    --card:#1c1c1e;
+    --text:#f5f5f7;
+    --text-2:#d1d1d6;
+    --muted:#8e8e93;
+    --border:rgba(255,255,255,.08);
+    --border-strong:rgba(255,255,255,.14);
+    --input:#2c2c2e;
+    --input-focus:#3a3a3c;
+    --shadow-1:0 1px 2px rgba(0,0,0,.2), 0 1px 8px rgba(0,0,0,.3);
+    --shadow-2:0 2px 6px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.4);
+    --shadow-red:0 4px 14px rgba(255,45,85,.3);
+    --shadow-blue:0 4px 14px rgba(10,132,255,.3);
+  }
+}
+
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  margin:0;
+  font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+  padding-bottom:env(safe-area-inset-bottom);
+  letter-spacing:-.01em;
+}
+
+.wrap{
+  max-width:520px;
+  margin:0 auto;
+  padding:12px 14px 28px;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+
+/* ===== CARD ===== */
+.card{
+  background:var(--card);
+  border-radius:18px;
+  padding:16px;
+  border:1px solid var(--border);
+  box-shadow:var(--shadow-1);
+  transition:box-shadow .3s ease;
+}
+.card:active{ box-shadow:var(--shadow-2); }
+
+/* ===== FIELD ===== */
+.row{display:flex;gap:8px;margin-bottom:10px}
+.field{flex:1;min-width:0}
+.field.s{flex:.55}
+.field.l{flex:1.4}
+label{
+  display:block;
+  font-size:10.5px;
+  font-weight:600;
+  color:var(--muted);
+  text-transform:uppercase;
+  letter-spacing:.6px;
+  margin-bottom:6px;
+}
+input{
+  width:100%;
+  padding:13px 14px;
+  border-radius:13px;
+  border:1px solid var(--border-strong);
+  background:var(--input);
+  font-size:16px;
+  font-weight:500;
+  font-family:inherit;
+  color:var(--text);
+  -webkit-appearance:none;
+  transition:all .2s ease;
+  letter-spacing:-.01em;
+}
+input:focus{
+  outline:none;
+  border-color:var(--red);
+  background:var(--input-focus);
+  box-shadow:0 0 0 3px rgba(227,6,19,.09);
+}
+input::placeholder{color:var(--muted);font-weight:400;opacity:.8}
+
+/* ===== BUTTON ===== */
+.btn{
+  width:100%;
+  padding:15px;
+  border:none;
+  border-radius:14px;
+  background:linear-gradient(180deg, var(--red) 0%, var(--red-2) 100%);
+  color:#fff;
+  font-size:15.5px;
+  font-weight:600;
+  font-family:inherit;
+  letter-spacing:-.01em;
+  cursor:pointer;
+  box-shadow:var(--shadow-red),
+             inset 0 1px 0 rgba(255,255,255,.15);
+  transition:transform .15s ease, box-shadow .2s ease;
+  -webkit-user-select:none;user-select:none;
+}
+.btn:active{
+  transform:scale(.975);
+  box-shadow:0 2px 8px rgba(227,6,19,.18),
+             inset 0 1px 0 rgba(255,255,255,.1);
+}
+.btn.blue{
+  background:linear-gradient(180deg, var(--blue) 0%, var(--blue-2) 100%);
+  box-shadow:var(--shadow-blue),
+             inset 0 1px 0 rgba(255,255,255,.15);
+}
+
+/* ===== OUTPUT ===== */
+.output{
+  display:none;
+  margin-top:14px;
+  padding-top:14px;
+  border-top:1px solid var(--border);
+  text-align:center;
+}
+.output.on{display:block}
+.code{
+  font-size:13px;
+  font-weight:600;
+  background:var(--input);
+  color:var(--text);
+  padding:5px 14px;
+  border-radius:11px;
+  display:inline-block;
+  margin-bottom:12px;
+  letter-spacing:.02em;
+}
+
+/* ===== BARCODE BOX ===== */
+.barcode-box{
+  position:relative;
+  background:#fff;
+  border-radius:12px;
+  padding:10px;
+  box-shadow:var(--shadow-1);
+  cursor:pointer;
+  transition:transform .3s cubic-bezier(.25,.46,.45,.94), box-shadow .3s;
+  user-select:none;-webkit-user-select:none;
+  width:100%;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  overflow:hidden;
+}
+.barcode-box svg{
+  width:100%;height:auto;display:block;
+  background:#fff;border-radius:8px;max-width:100%;
+}
+.barcode-box.zoom{
+  transform:scale(1.5);
+  z-index:10;
+  box-shadow:0 12px 48px rgba(0,0,0,.22);
+}
+
+/* ===== QR BOX ===== */
+.qr-box{
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  background:#fff;
+  border-radius:12px;
+  padding:12px;
+  margin:10px auto 0;
+  box-shadow:var(--shadow-1);
+  cursor:pointer;
+  transition:transform .3s cubic-bezier(.25,.46,.45,.94), box-shadow .3s;
+  width:fit-content;
+}
+.qr-box canvas{
+  width:150px!important;height:150px!important;
+  display:block;max-width:100%;
+}
+.qr-box.zoom{
+  transform:scale(1.5);
+  z-index:10;
+  box-shadow:0 12px 48px rgba(0,0,0,.22);
+}
+
+/* ===== SMALL BAR (SKU / STAFF) ===== */
+.small-bar{
+  width:100%;
+  background:#fff;
+  border-radius:11px;
+  padding:8px;
+  border:1px solid var(--border-strong);
+  display:none;
+  cursor:pointer;
+  transition:transform .3s cubic-bezier(.25,.46,.45,.94), box-shadow .3s;
+  margin-top:8px;
+  justify-content:center;
+  align-items:center;
+}
+.small-bar.on{ display:flex; }
+.small-bar svg{
+  width:100%;height:auto;display:block;max-width:100%;
+}
+.small-bar.zoom{
+  transform:scale(1.5);
+  z-index:10;
+  box-shadow:0 12px 48px rgba(0,0,0,.22);
+}
+
+/* ===== CUSTOM OUTPUT ===== */
+.custom-out{
+  width:100%;
+  display:none;
+  justify-content:center;
+  align-items:center;
+  background:#fff;
+  border-radius:11px;
+  padding:10px;
+  border:1px solid var(--border-strong);
+  cursor:pointer;
+  transition:transform .3s cubic-bezier(.25,.46,.45,.94), box-shadow .3s;
+  margin-top:10px;
+}
+.custom-out.on{ display:flex; }
+.custom-out svg{
+  width:100%;height:auto;display:block;max-width:100%;
+}
+.custom-out.zoom{
+  transform:scale(1.5);
+  z-index:10;
+  box-shadow:0 12px 48px rgba(0,0,0,.22);
+}
+.custom-out.qr-style{
+  width:fit-content;
+  margin-left:auto;margin-right:auto;
+  padding:12px;
+}
+.custom-out.qr-style canvas{
+  width:150px!important;height:150px!important;
+  display:block;max-width:100%;
+}
+
+/* ===== HINT ===== */
+.hint{
+  font-size:11px;
+  color:var(--muted);
+  margin-top:10px;
+  text-align:center;
+  letter-spacing:.01em;
+}
+.hint span{
+  background:var(--input);
+  padding:4px 12px;
+  border-radius:10px;
+  display:inline-block;
+}
+
+/* ===== HISTORY ===== */
+.hist-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:10px;
+}
+.hist-head h4{
+  font-size:12px;
+  font-weight:600;
+  color:var(--muted);
+  margin:0;
+  letter-spacing:.3px;
+}
+.clear{
+  font-size:12px;
+  color:var(--red);
+  background:none;
+  border:none;
+  font-weight:600;
+  cursor:pointer;
+  font-family:inherit;
+  padding:4px 8px;
+  border-radius:8px;
+  transition:background .15s;
+}
+.clear:active{ background:rgba(227,6,19,.08); }
+
+.hist-list{
+  display:flex;
+  gap:6px;
+  overflow-x:auto;
+  padding:2px 0 6px;
+  scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;
+}
+.hist-list::-webkit-scrollbar{display:none}
+.hist-item{
+  background:var(--input);
+  padding:7px 13px;
+  border-radius:10px;
+  font-size:11.5px;
+  font-weight:500;
+  color:var(--text-2);
+  white-space:nowrap;
+  cursor:pointer;
+  flex-shrink:0;
+  transition:transform .15s ease, background .15s ease;
+  border:1px solid var(--border);
+  letter-spacing:.01em;
+}
+.hist-item:active{
+  transform:scale(.94);
+  background:var(--border-strong);
+}
+
+/* ===== TOAST ===== */
+.toast{
+  position:fixed;
+  bottom:24px;
+  left:50%;
+  transform:translateX(-50%) translateY(20px);
+  background:rgba(28,28,30,.94);
+  backdrop-filter:blur(16px) saturate(180%);
+  -webkit-backdrop-filter:blur(16px) saturate(180%);
+  color:#fff;
+  padding:11px 20px;
+  border-radius:14px;
+  font-size:13px;
+  font-weight:500;
+  opacity:0;
+  transition:all .32s cubic-bezier(.25,.1,.25,1);
+  pointer-events:none;
+  z-index:999;
+  box-shadow:0 8px 32px rgba(0,0,0,.22);
+  letter-spacing:.01em;
+  max-width:90vw;
+  text-align:center;
+}
+.toast.on{
+  opacity:1;
+  transform:translateX(-50%) translateY(0);
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width:420px){
+  .wrap{padding:10px 12px 24px;gap:10px}
+  .card{padding:14px;border-radius:16px}
+  .row{flex-direction:column}
+  .field.s,.field.l{flex:1}
+  input{padding:14px 13px;font-size:16px}
+  .btn{padding:16px;font-size:15px}
+  .qr-box canvas,
+  .custom-out.qr-style canvas{width:140px!important;height:140px!important}
+}
+
+/* ===== SAFE AREA ===== */
+@supports (padding: env(safe-area-inset-bottom)){
+  .wrap{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+}
+</style>
 </head>
 <body>
 
-    <!-- ===== HOME BAR ===== -->
-    <div class="home-bar">
-        <a href="https://parkson127.github.io/" class="home-btn">
-            🏠 Home
-        </a>
-        <span class="hint">← Back to dashboard</span>
+<div class="wrap">
+
+  <!-- ⚡ CUSTOM (paling atas) -->
+  <section class="card">
+    <div class="field">
+      <label>⚡ Custom — Any text / number / symbol</label>
+      <input id="custom" maxlength="60" placeholder="e.g. ABC-123/xyz@2025" autocomplete="off" autocapitalize="off" spellcheck="false">
     </div>
 
-    <!-- ===== WRAPPER ===== -->
-    <div class="wrapper">
+    <button class="btn" id="customBtn" style="margin-top:10px">⚡ Generate Barcode + QR</button>
 
-        <!-- ===== INPUT SECTION ===== -->
-        <section class="input-section">
-
-            <div class="input-row">
-                <div class="field small">
-                    <label>Store</label>
-                    <input id="store" value="127" maxlength="3" inputmode="numeric" placeholder="Store">
-                </div>
-                <div class="field small">
-                    <label>POS</label>
-                    <input id="pos" maxlength="3" inputmode="numeric" placeholder="POS">
-                </div>
-                <div class="field large">
-                    <label>Receipt</label>
-                    <input id="receipt" inputmode="numeric" maxlength="9" placeholder="Receipt number">
-                </div>
-            </div>
-
-            <button class="generate-btn" id="generateBtn">
-                <span>⚡</span> Generate Barcode
-            </button>
-
-            <!-- ===== RECEIPT OUTPUT ===== -->
-            <div class="receipt-output" id="receiptOutput">
-                <span class="code-label">📋 Receipt Code</span>
-                <span class="code-display" id="codeDisplay">—</span>
-
-                <div class="receipt-barcode-row">
-                    <div class="barcode-wrapper-receipt" id="receiptWrapper" onclick="toggleZoom('receipt')">
-                        <svg id="receiptBarcode"></svg>
-                    </div>
-
-                    <div class="qr-wrapper-receipt" id="qrWrapper" onclick="toggleZoom('qr')">
-                        <div id="receiptQR"></div>
-                    </div>
-                </div>
-
-                <p class="zoom-hint-receipt"><span>👆 Tap to zoom • Tap again to reset</span></p>
-            </div>
-
-        </section>
-
-        <!-- ===== SKU & STAFF SECTION ===== -->
-        <section class="sku-staff-section">
-
-            <div class="row">
-                <div class="field">
-                    <label>SKU (8 digits) — Auto generate</label>
-                    <input id="skuInput" maxlength="8" inputmode="numeric" placeholder="Enter 8-digit SKU">
-                </div>
-                <div class="barcode-wrapper-small" id="skuBarcodeWrapper" onclick="toggleZoom('skuBarcode')">
-                    <svg id="skuBarcode"></svg>
-                </div>
-            </div>
-
-            <div class="row">
-                <div class="field">
-                    <label class="staff-label">Staff ID (17 digits) — Auto generate</label>
-                    <input id="staffIdInput" maxlength="17" inputmode="numeric" placeholder="Enter 17-digit Staff ID">
-                </div>
-                <div class="barcode-wrapper-small" id="staffBarcodeWrapper" onclick="toggleZoom('staffBarcode')">
-                    <svg id="staffBarcode"></svg>
-                </div>
-            </div>
-
-        </section>
-
-        <!-- ===== HISTORY ===== -->
-        <section class="sku-staff-section" style="padding-top: 16px;">
-            <div class="history-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                <h4 style="font-size: 13px; font-weight: 600; color: #8e8e93;">📜 Recent</h4>
-                <button class="clear-btn" onclick="clearHistory()" style="font-size: 12px; color: #E30613; background: none; border: none; font-weight: 600; cursor: pointer; font-family: inherit;">Clear</button>
-            </div>
-            <div class="history-list" id="historyList"></div>
-        </section>
-
+    <div id="customBarBox" class="custom-out">
+      <svg id="customBar"></svg>
     </div>
 
-    <!-- ===== TOAST ===== -->
-    <div class="toast" id="toast"></div>
+    <div id="customQrBox" class="custom-out qr-style">
+      <div id="customQr"></div>
+    </div>
 
-    <script>
-        // ===== VARIABLES =====
-        let lastPreview = "";
-        let lastFinal = "";
-        let zoomState = {
-            receipt: false,
-            qr: false,
-            skuBarcode: false,
-            staffBarcode: false
-        };
+    <p class="hint" id="customHint" style="display:none">
+      <span>Tap = download PNG • Double-tap = zoom</span>
+    </p>
+  </section>
 
-        // ===== DOM REFS =====
-        const receiptWrapper = document.getElementById('receiptWrapper');
-        const qrWrapper = document.getElementById('qrWrapper');
-        const skuBarcodeWrapper = document.getElementById('skuBarcodeWrapper');
-        const staffBarcodeWrapper = document.getElementById('staffBarcodeWrapper');
-        const codeDisplay = document.getElementById('codeDisplay');
-        const receiptOutput = document.getElementById('receiptOutput');
+  <!-- 🧾 RECEIPT -->
+  <section class="card">
+    <div class="row">
+      <div class="field s"><label>Store</label>
+        <input id="store" value="127" maxlength="3" inputmode="numeric"></div>
+      <div class="field s"><label>POS</label>
+        <input id="pos" maxlength="3" inputmode="numeric"></div>
+      <div class="field l"><label>Receipt</label>
+        <input id="receipt" maxlength="9" inputmode="numeric"></div>
+    </div>
+    <button class="btn" id="genBtn">⚡ Generate</button>
 
-        // ===== TOAST =====
-        function showToast(msg, duration = 1800) {
-            const t = document.getElementById('toast');
-            t.textContent = msg;
-            t.classList.add('show');
-            clearTimeout(t._hide);
-            t._hide = setTimeout(() => t.classList.remove('show'), duration);
-        }
+    <div class="output" id="output">
+      <div class="code" id="codeTxt">—</div>
+      <div class="barcode-box" id="barBox" data-type="receipt">
+        <svg id="receiptBar"></svg>
+      </div>
+      <div class="qr-box" id="qrBox" data-type="qr">
+        <div id="qrCode"></div>
+      </div>
+      <p class="hint"><span>Tap = download PNG • Double-tap = zoom</span></p>
+    </div>
+  </section>
 
-        // ===== PAD =====
-        function pad(v, l) {
-            return String(v || '').padStart(l, '0');
-        }
+  <!-- 🏷️ SKU & STAFF -->
+  <section class="card">
+    <div class="field">
+      <label>SKU (8 digits)</label>
+      <input id="sku" maxlength="8" inputmode="numeric" placeholder="8-digit SKU">
+    </div>
+    <div class="small-bar" id="skuBox" data-type="sku">
+      <svg id="skuBar"></svg>
+    </div>
 
-        // ===== SAVE SVG AS PNG =====
-        function saveSvgAsPng(svgEl, fileName) {
-            const serializer = new XMLSerializer();
-            const source = serializer.serializeToString(svgEl);
-            const svgBlob = new Blob([source], { type: 'image/svg+xml;charset=utf-8' });
-            const url = URL.createObjectURL(svgBlob);
+    <div class="field" style="margin-top:12px">
+      <label>Staff ID (17 digits)</label>
+      <input id="staff" maxlength="17" inputmode="numeric" placeholder="17-digit Staff ID">
+    </div>
+    <div class="small-bar" id="staffBox" data-type="staff">
+      <svg id="staffBar"></svg>
+    </div>
+  </section>
 
-            const img = new Image();
-            img.onload = function() {
-                const canvas = document.createElement('canvas');
-                canvas.width = img.width;
-                canvas.height = img.height;
-                const ctx = canvas.getContext('2d');
-                ctx.fillStyle = '#ffffff';
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
-                ctx.drawImage(img, 0, 0);
-                URL.revokeObjectURL(url);
+  <!-- 📜 RECENT -->
+  <section class="card">
+    <div class="hist-head">
+      <h4>📜 Recent</h4>
+      <button class="clear" onclick="clearHistory()">Clear</button>
+    </div>
+    <div class="hist-list" id="histList"></div>
+  </section>
 
-                const link = document.createElement('a');
-                link.href = canvas.toDataURL('image/png');
-                link.download = fileName;
-                link.click();
-            };
-            img.src = url;
-        }
+</div>
 
-        // ===== TOGGLE ZOOM =====
-        function toggleZoom(type) {
-            let wrapper;
-            if (type === 'receipt') {
-                wrapper = receiptWrapper;
-            } else if (type === 'qr') {
-                wrapper = qrWrapper;
-            } else if (type === 'skuBarcode') {
-                wrapper = skuBarcodeWrapper;
-            } else if (type === 'staffBarcode') {
-                wrapper = staffBarcodeWrapper;
-            } else {
-                return;
-            }
+<div class="toast" id="toast"></div>
 
-            zoomState[type] = !zoomState[type];
+<script>
+/* ============ HELPERS ============ */
+const $ = id => document.getElementById(id);
+const pad = (v,l) => String(v||'').padStart(l,'0');
 
-            if (zoomState[type]) {
-                wrapper.classList.add('zoomed');
-                setTimeout(() => {
-                    wrapper.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                }, 50);
-                showToast(`🔍 ${type} zoomed`, 800);
-            } else {
-                wrapper.classList.remove('zoomed');
-                showToast(`↩️ ${type} reset`, 800);
-            }
-        }
+function toast(msg, ms=1500){
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('on');
+  clearTimeout(t._h);
+  t._h = setTimeout(()=>t.classList.remove('on'), ms);
+}
 
-        // ===== GENERATE RECEIPT BARCODE =====
-        function generateReceipt() {
-            const store = pad(document.getElementById('store').value, 3);
-            const pos = pad(document.getElementById('pos').value, 3);
-            const receipt = pad(document.getElementById('receipt').value, 9);
+/* ============ AUTO-FIT WIDTH ============ */
+function fitBarcodeWidth(){
+  const screenW = Math.min(window.innerWidth, 520);
+  return Math.max(240, screenW - 60);
+}
 
-            if (!store.trim() || !pos.trim() || !receipt.trim()) {
-                showToast('⚠️ Please fill Store, POS & Receipt', 1200);
-                return;
-            }
+/* ============ DOWNLOAD SVG → PNG ============ */
+function downloadSVG(svgEl, name){
+  const xml = new XMLSerializer().serializeToString(svgEl);
+  const svg64 = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(xml)));
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement('canvas');
+    const scale = 3;
+    c.width = img.width * scale;
+    c.height = img.height * scale;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0,0,c.width,c.height);
+    ctx.drawImage(img,0,0,c.width,c.height);
+    c.toBlob(blob => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = name + '.png';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(()=>URL.revokeObjectURL(url), 1000);
+      toast('⬇️ ' + name + '.png');
+    }, 'image/png');
+  };
+  img.src = svg64;
+}
 
-            const code = `T000${store}-${pos}${receipt}`;
+/* ============ DOWNLOAD QR ============ */
+function downloadQR(name){
+  const canvas = $('qrCode').querySelector('canvas');
+  if(!canvas){ toast('⚠️ QR not ready'); return; }
+  const c = document.createElement('canvas');
+  c.width = canvas.width;
+  c.height = canvas.height;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0,0,c.width,c.height);
+  ctx.drawImage(canvas,0,0);
+  c.toBlob(blob => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = name + '_QR.png';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(()=>URL.revokeObjectURL(url), 1000);
+    toast('⬇️ ' + name + '_QR.png');
+  }, 'image/png');
+}
 
-            if (code === lastFinal) return;
-            lastFinal = code;
-            lastPreview = code;
+/* ============ DOWNLOAD QR BY CONTAINER ============ */
+function downloadQRByName(containerId, name){
+  const canvas = $(containerId).querySelector('canvas');
+  if(!canvas){ toast('⚠️ QR not ready'); return; }
+  const c = document.createElement('canvas');
+  c.width = canvas.width;
+  c.height = canvas.height;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0,0,c.width,c.height);
+  ctx.drawImage(canvas,0,0);
+  c.toBlob(blob => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = name + '.png';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(()=>URL.revokeObjectURL(url), 1000);
+    toast('⬇️ ' + name + '.png');
+  }, 'image/png');
+}
 
-            zoomState.receipt = false;
-            zoomState.qr = false;
-            receiptWrapper.classList.remove('zoomed');
-            qrWrapper.classList.remove('zoomed');
+/* ============ TAP vs DOUBLE-TAP ============ */
+let tapTimer = null;
+function bindTapDoubleTap(el, onTap, onDouble){
+  el.addEventListener('click', e => {
+    e.preventDefault();
+    if(tapTimer){
+      clearTimeout(tapTimer);
+      tapTimer = null;
+      onDouble();
+    } else {
+      tapTimer = setTimeout(()=>{
+        tapTimer = null;
+        onTap();
+      }, 300);
+    }
+  });
+}
 
-            receiptOutput.classList.add('active');
-            receiptWrapper.classList.add('show');
+function toggleZoom(el){
+  el.classList.toggle('zoom');
+  if(el.classList.contains('zoom')){
+    setTimeout(()=>el.scrollIntoView({behavior:'smooth',block:'center'}), 60);
+  }
+}
 
-            JsBarcode('#receiptBarcode', code, {
-                format: 'CODE128',
-                width: 4,
-                height: 120,
-                displayValue: true,
-                fontSize: 26,
-                textMargin: 10,
-                margin: 14,
-                background: '#ffffff',
-                lineColor: '#000000'
-            });
+/* ============ iOS-safe copy ============ */
+function copyText(text){
+  if(navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(text).catch(()=>{});
+  } else {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try{ document.execCommand('copy'); }catch(e){}
+    document.body.removeChild(ta);
+  }
+}
 
-            qrWrapper.classList.add('show');
-            const qrContainer = document.getElementById('receiptQR');
-            qrContainer.innerHTML = '';
-            new QRCode(qrContainer, {
-                text: code,
-                width: 150,
-                height: 150,
-                colorDark: '#000000',
-                colorLight: '#ffffff'
-            });
+/* ============ BIND RECEIPT ============ */
+bindTapDoubleTap($('barBox'),
+  () => downloadSVG($('receiptBar'), $('codeTxt').textContent.replace(/[^A-Za-z0-9]/g,'_')),
+  () => toggleZoom($('barBox'))
+);
+bindTapDoubleTap($('qrBox'),
+  () => downloadQR($('codeTxt').textContent.replace(/[^A-Za-z0-9]/g,'_')),
+  () => toggleZoom($('qrBox'))
+);
+bindTapDoubleTap($('skuBox'),
+  () => downloadSVG($('skuBar'), 'SKU_' + $('sku').value),
+  () => toggleZoom($('skuBox'))
+);
+bindTapDoubleTap($('staffBox'),
+  () => downloadSVG($('staffBar'), 'STAFF_' + $('staff').value),
+  () => toggleZoom($('staffBox'))
+);
 
-            codeDisplay.textContent = code;
-            navigator.clipboard?.writeText(code);
-            saveHistory(code);
-            showToast(`✅ ${code}`, 1200);
-        }
+/* ============ GENERATE RECEIPT ============ */
+let lastCode = '';
+function generateReceipt(){
+  const s = pad($('store').value,3);
+  const p = pad($('pos').value,3);
+  const r = pad($('receipt').value,9);
+  if(!$('store').value || !$('pos').value || !$('receipt').value){
+    toast('⚠️ Fill Store, POS & Receipt'); return;
+  }
+  const code = `T000${s}-${p}${r}`;
+  if(code === lastCode) return;
+  lastCode = code;
 
-        // ===== AUTO GENERATE SKU BARCODE =====
-        function generateSkuBarcode() {
-            const sku = document.getElementById('skuInput').value.trim();
+  $('output').classList.add('on');
+  $('codeTxt').textContent = code;
+  $('barBox').classList.remove('zoom');
+  $('qrBox').classList.remove('zoom');
 
-            if (sku.length === 8 && /^\d+$/.test(sku)) {
-                zoomState.skuBarcode = false;
-                skuBarcodeWrapper.classList.remove('zoomed');
-                skuBarcodeWrapper.classList.add('show');
+  const modules = code.length * 11 + 20;
+  const targetW = fitBarcodeWidth();
+  const barWidth = Math.max(1, Math.min(3, targetW / modules));
 
-                JsBarcode('#skuBarcode', sku, {
-                    format: 'CODE128',
-                    width: 3,
-                    height: 70,
-                    displayValue: true,
-                    fontSize: 16,
-                    textMargin: 6,
-                    margin: 10,
-                    background: '#ffffff',
-                    lineColor: '#000000'
-                });
-                navigator.clipboard?.writeText(sku);
-                showToast(`✅ SKU: ${sku}`, 1200);
-            } else {
-                skuBarcodeWrapper.classList.remove('show');
-                document.getElementById('skuBarcode').innerHTML = '';
-            }
-        }
+  JsBarcode('#receiptBar', code, {
+    format:'CODE128',
+    width: barWidth,
+    height: 100,
+    displayValue:true,
+    fontSize: 20,
+    textMargin: 8,
+    margin: 10,
+    background:'#ffffff',
+    lineColor:'#000000'
+  });
 
-        // ===== AUTO GENERATE STAFF BARCODE =====
-        function generateStaffBarcode() {
-            const staffId = document.getElementById('staffIdInput').value.trim();
+  const svg = $('receiptBar');
+  svg.setAttribute('preserveAspectRatio','xMidYMid meet');
+  svg.style.width = '100%';
+  svg.style.height = 'auto';
 
-            if (staffId.length === 17 && /^\d+$/.test(staffId)) {
-                zoomState.staffBarcode = false;
-                staffBarcodeWrapper.classList.remove('zoomed');
-                staffBarcodeWrapper.classList.add('show');
+  const qr = $('qrCode'); qr.innerHTML = '';
+  new QRCode(qr, { text:code, width:150, height:150,
+    colorDark:'#000000', colorLight:'#ffffff' });
 
-                JsBarcode('#staffBarcode', staffId, {
-                    format: 'CODE128',
-                    width: 3,
-                    height: 70,
-                    displayValue: true,
-                    fontSize: 16,
-                    textMargin: 6,
-                    margin: 10,
-                    background: '#ffffff',
-                    lineColor: '#000000'
-                });
-                navigator.clipboard?.writeText(staffId);
-                showToast(`✅ Staff: ${staffId}`, 1200);
-            } else {
-                staffBarcodeWrapper.classList.remove('show');
-                document.getElementById('staffBarcode').innerHTML = '';
-            }
-        }
+  copyText(code);
+  saveHistory(code);
+  toast('✅ ' + code);
+}
 
-        // ===== HISTORY =====
-        function saveHistory(code) {
-            let h = JSON.parse(localStorage.getItem('h') || '[]');
-            h = h.filter(x => x !== code);
-            h.unshift(code);
-            h = h.slice(0, 12);
-            localStorage.setItem('h', JSON.stringify(h));
-            renderHistory();
-        }
+/* ============ SKU ============ */
+function generateSku(){
+  const v = $('sku').value.trim();
+  if(v.length === 8 && /^\d+$/.test(v)){
+    $('skuBox').classList.add('on');
+    $('skuBox').classList.remove('zoom');
 
-        function renderHistory() {
-            const h = JSON.parse(localStorage.getItem('h') || '[]');
-            const list = document.getElementById('historyList');
-            list.innerHTML = '';
+    const modules = v.length * 11 + 20;
+    const barWidth = Math.max(1, Math.min(2.5, fitBarcodeWidth() / modules));
 
-            h.forEach(code => {
-                const div = document.createElement('div');
-                div.className = 'history-item';
-                div.textContent = code;
-                div.onclick = () => {
-                    navigator.clipboard.writeText(code);
-                    showToast(`📋 ${code}`, 1000);
+    JsBarcode('#skuBar', v, {
+      format:'CODE128',
+      width: barWidth,
+      height: 70,
+      displayValue:true,
+      fontSize: 14,
+      textMargin: 5,
+      margin: 8,
+      background:'#ffffff',
+      lineColor:'#000000'
+    });
+    const svg = $('skuBar');
+    svg.setAttribute('preserveAspectRatio','xMidYMid meet');
+    svg.style.width = '100%';
+    svg.style.height = 'auto';
 
-                    const parts = code.split('-');
-                    const storePart = parts[0].replace('T000', '');
-                    const posReceipt = parts[1] || '';
+    copyText(v);
+    toast('✅ SKU ' + v, 900);
+  } else {
+    $('skuBox').classList.remove('on');
+    $('skuBar').innerHTML = '';
+  }
+}
 
-                    document.getElementById('store').value = storePart.slice(0, 3);
-                    document.getElementById('pos').value = posReceipt.slice(0, 3);
-                    document.getElementById('receipt').value = posReceipt.slice(3);
+/* ============ STAFF ============ */
+function generateStaff(){
+  const v = $('staff').value.trim();
+  if(v.length === 17 && /^\d+$/.test(v)){
+    $('staffBox').classList.add('on');
+    $('staffBox').classList.remove('zoom');
 
-                    generateReceipt();
-                };
-                list.appendChild(div);
-            });
-        }
+    const modules = v.length * 11 + 20;
+    const barWidth = Math.max(0.8, Math.min(2, fitBarcodeWidth() / modules));
 
-        function clearHistory() {
-            localStorage.removeItem('h');
-            renderHistory();
-            showToast('🗑️ History cleared', 1000);
-        }
+    JsBarcode('#staffBar', v, {
+      format:'CODE128',
+      width: barWidth,
+      height: 65,
+      displayValue:true,
+      fontSize: 12,
+      textMargin: 5,
+      margin: 8,
+      background:'#ffffff',
+      lineColor:'#000000'
+    });
+    const svg = $('staffBar');
+    svg.setAttribute('preserveAspectRatio','xMidYMid meet');
+    svg.style.width = '100%';
+    svg.style.height = 'auto';
 
-        // ===== INPUT EVENTS =====
-        document.getElementById('receipt').addEventListener('input', function(e) {
-            this.value = this.value.replace(/\D/g, '');
-        });
+    copyText(v);
+    toast('✅ Staff ' + v, 900);
+  } else {
+    $('staffBox').classList.remove('on');
+    $('staffBar').innerHTML = '';
+  }
+}
 
-        document.getElementById('store').addEventListener('input', function(e) {
-            this.value = this.value.replace(/\D/g, '');
-            if (this.value.length >= 3) {
-                document.getElementById('pos').focus();
-            }
-        });
+/* ============ CUSTOM: BARCODE + QR SERENTAK ============ */
+function generateCustom(){
+  const raw = $('custom').value.trim();
+  if(!raw){ toast('⚠️ Enter something first'); return; }
 
-        document.getElementById('pos').addEventListener('input', function(e) {
-            this.value = this.value.replace(/\D/g, '');
-            if (this.value.length >= 3) {
-                document.getElementById('receipt').focus();
-            }
-        });
+  const isAscii = !/[^\x20-\x7E]/.test(raw);
 
-        document.getElementById('skuInput').addEventListener('input', function(e) {
-            this.value = this.value.replace(/\D/g, '');
-            generateSkuBarcode();
-        });
+  /* ---- BARCODE ---- */
+  if(isAscii){
+    $('customBarBox').classList.add('on');
+    $('customBarBox').classList.remove('zoom');
 
-        document.getElementById('staffIdInput').addEventListener('input', function(e) {
-            this.value = this.value.replace(/\D/g, '');
-            generateStaffBarcode();
-        });
+    const modules = raw.length * 11 + 20;
+    const barWidth = Math.max(0.8, Math.min(3, fitBarcodeWidth() / modules));
 
-        document.getElementById('receipt').addEventListener('keydown', function(e) {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                generateReceipt();
-                setTimeout(() => {
-                    this.focus();
-                    this.select();
-                }, 50);
-            }
-        });
+    try{
+      JsBarcode('#customBar', raw, {
+        format:'CODE128',
+        width: barWidth,
+        height: 80,
+        displayValue:true,
+        fontSize: 16,
+        textMargin: 6,
+        margin: 8,
+        background:'#ffffff',
+        lineColor:'#000000'
+      });
+      const svg = $('customBar');
+      svg.setAttribute('preserveAspectRatio','xMidYMid meet');
+      svg.style.width = '100%';
+      svg.style.height = 'auto';
+    }catch(err){
+      $('customBarBox').classList.remove('on');
+      $('customBar').innerHTML = '';
+    }
+  } else {
+    $('customBarBox').classList.remove('on','zoom');
+    $('customBar').innerHTML = '';
+  }
 
-        document.getElementById('generateBtn').addEventListener('click', function(e) {
-            e.preventDefault();
-            generateReceipt();
-            setTimeout(() => {
-                document.getElementById('receipt').focus();
-                document.getElementById('receipt').select();
-            }, 100);
-        });
+  /* ---- QR ---- */
+  $('customQrBox').classList.add('on');
+  $('customQrBox').classList.remove('zoom');
 
-        // ===== INIT =====
-        renderHistory();
+  const qr = $('customQr');
+  qr.innerHTML = '';
+  new QRCode(qr, {
+    text: raw,
+    width: 150,
+    height: 150,
+    colorDark:'#000000',
+    colorLight:'#ffffff',
+    correctLevel: QRCode.CorrectLevel.M
+  });
 
-        document.addEventListener('DOMContentLoaded', function() {
-            const receipt = document.getElementById('receipt');
-            if (receipt.value.trim().length > 0) {
-                setTimeout(generateReceipt, 300);
-            }
+  $('customHint').style.display = 'block';
+  copyText(raw);
 
-            const skuInput = document.getElementById('skuInput');
-            if (skuInput.value.trim().length === 8) {
-                generateSkuBarcode();
-            }
+  if(isAscii){
+    toast('✅ Barcode + QR: ' + raw, 1200);
+  } else {
+    toast('✅ QR only (barcode: ASCII only)', 1500);
+  }
+}
 
-            const staffInput = document.getElementById('staffIdInput');
-            if (staffInput.value.trim().length === 17) {
-                generateStaffBarcode();
-            }
-        });
-    </script>
+/* ============ BIND CUSTOM ============ */
+$('customBtn').addEventListener('click', e => {
+  e.preventDefault();
+  generateCustom();
+});
+$('custom').addEventListener('keydown', e => {
+  if(e.key === 'Enter'){ e.preventDefault(); generateCustom(); }
+});
 
+bindTapDoubleTap($('customBarBox'),
+  () => downloadSVG($('customBar'), 'CUSTOM_' + $('custom').value.replace(/[^A-Za-z0-9]/g,'_')),
+  () => toggleZoom($('customBarBox'))
+);
+bindTapDoubleTap($('customQrBox'),
+  () => downloadQRByName('customQr', 'CUSTOM_QR_' + $('custom').value.replace(/[^A-Za-z0-9]/g,'_')),
+  () => toggleZoom($('customQrBox'))
+);
+
+/* ============ HISTORY ============ */
+function saveHistory(code){
+  let h = JSON.parse(localStorage.getItem('h') || '[]');
+  h = h.filter(x => x !== code);
+  h.unshift(code);
+  h = h.slice(0,12);
+  localStorage.setItem('h', JSON.stringify(h));
+  renderHistory();
+}
+
+function renderHistory(){
+  const h = JSON.parse(localStorage.getItem('h') || '[]');
+  const list = $('histList');
+  list.innerHTML = '';
+  h.forEach(code => {
+    const d = document.createElement('div');
+    d.className = 'hist-item';
+    d.textContent = code;
+    d.onclick = () => {
+      copyText(code);
+      const parts = code.split('-');
+      const s = parts[0].replace('T000','');
+      const pr = parts[1] || '';
+      $('store').value = s.slice(0,3);
+      $('pos').value = pr.slice(0,3);
+      $('receipt').value = pr.slice(3);
+      lastCode = '';
+      generateReceipt();
+    };
+    list.appendChild(d);
+  });
+}
+
+function clearHistory(){
+  localStorage.removeItem('h');
+  renderHistory();
+  toast('🗑️ Cleared');
+}
+
+/* ============ INPUT EVENTS ============ */
+$('store').addEventListener('input', function(){
+  this.value = this.value.replace(/\D/g,'');
+  if(this.value.length >= 3) $('pos').focus();
+});
+$('pos').addEventListener('input', function(){
+  this.value = this.value.replace(/\D/g,'');
+  if(this.value.length >= 3) $('receipt').focus();
+});
+$('receipt').addEventListener('input', function(){
+  this.value = this.value.replace(/\D/g,'');
+});
+$('sku').addEventListener('input', function(){
+  this.value = this.value.replace(/\D/g,'');
+  generateSku();
+});
+$('staff').addEventListener('input', function(){
+  this.value = this.value.replace(/\D/g,'');
+  generateStaff();
+});
+$('receipt').addEventListener('keydown', e => {
+  if(e.key === 'Enter'){ e.preventDefault(); generateReceipt(); }
+});
+$('genBtn').addEventListener('click', e => {
+  e.preventDefault();
+  generateReceipt();
+  setTimeout(()=>{ $('receipt').focus(); $('receipt').select(); }, 80);
+});
+
+/* ============ RE-FIT ON RESIZE ============ */
+let resizeTimer;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    if(lastCode) { lastCode = ''; generateReceipt(); }
+    if($('sku').value.length === 8) generateSku();
+    if($('staff').value.length === 17) generateStaff();
+    if($('custom').value.trim() && $('customQrBox').classList.contains('on')) generateCustom();
+  }, 300);
+});
+
+/* ============ INIT ============ */
+renderHistory();
+</script>
 </body>
 </html>
