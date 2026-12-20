@@ -440,7 +440,6 @@ footer{
         <option>RETURNED</option>
         <option>MISSING 1 MONTH</option>
         <option>POSSIBLE OUT</option>
-        <option>NO RECORD</option>
       </select>
     </div>
     <div class="summaryrow" id="summaryRow"></div>
@@ -577,22 +576,24 @@ function saveCache(payload){
   } catch(e){ /* ignore */ }
 }
 /* ---------- Status classification ---------- */
-function classifyLatestStatus(presentSet, sortedMonthKeys, latestKey, lastSeenBefore){
-  if(!latestKey) return 'NO RECORD';
-
-  if(!presentSet.has(latestKey)){
-    const idx = sortedMonthKeys.indexOf(latestKey);
-    const prevKey = idx > 0 ? sortedMonthKeys[idx-1] : '';
-
-    if(prevKey && presentSet.has(prevKey)) return 'MISSING 1 MONTH';
-    if(lastSeenBefore && lastSeenBefore !== '—') return 'POSSIBLE OUT';
-    return 'NO RECORD';
-  }
+function classifyLatestStatus(presentSet, sortedMonthKeys, latestKey){
+  if(!latestKey) return 'POSSIBLE OUT';
 
   const idx = sortedMonthKeys.indexOf(latestKey);
   const prevKey = idx > 0 ? sortedMonthKeys[idx-1] : '';
+
+  // Tiada dalam bulan terkini
+  if(!presentSet.has(latestKey)){
+    // Ada dalam bulan sebelumnya → MISSING 1 MONTH
+    if(prevKey && presentSet.has(prevKey)) return 'MISSING 1 MONTH';
+
+    // Tiada dalam bulan sebelumnya → 2 bulan berturut-turut tiada → POSSIBLE OUT
+    return 'POSSIBLE OUT';
+  }
+
+  // Ada dalam bulan terkini
   if(prevKey && presentSet.has(prevKey)) return 'ACTIVE';
-  if(presentSet.size === 1 && (!lastSeenBefore || lastSeenBefore === '—')) return 'IN';
+  if(presentSet.size === 1) return 'IN';
   return 'RETURNED';
 }
 
@@ -699,15 +700,14 @@ function renderSummaryRow(){
   });
 
   $('summaryRow').innerHTML = `
-    <span class="sitem monthbadge"><b>${esc(monthShort(latestMonthKey))}</b></span>
-    <span class="sitem gold">Total <b>${searchRows.length.toLocaleString()}</b></span>
-    <span class="sitem green">ACTIVE <b>${activeCount.toLocaleString()}</b></span>
-    <span class="sitem blue">RETURNED <b>${returnedCount.toLocaleString()}</b></span>
-    <span class="sitem amber">MISSING 1M <b>${missingCount.toLocaleString()}</b></span>
-    <span class="sitem red">POSSIBLE OUT <b>${possibleCount.toLocaleString()}</b></span>
-    <span class="sitem">IN <b>${inCount.toLocaleString()}</b></span>
-    <span class="sitem">NO RECORD <b>${noRecordCount.toLocaleString()}</b></span>
-  `;
+  <span class="sitem monthbadge"><b>${esc(monthShort(latestMonthKey))}</b></span>
+  <span class="sitem gold">Total <b>${searchRows.length.toLocaleString()}</b></span>
+  <span class="sitem green">ACTIVE <b>${activeCount.toLocaleString()}</b></span>
+  <span class="sitem blue">RETURNED <b>${returnedCount.toLocaleString()}</b></span>
+  <span class="sitem amber">MISSING 1M <b>${missingCount.toLocaleString()}</b></span>
+  <span class="sitem red">POSSIBLE OUT <b>${possibleCount.toLocaleString()}</b></span>
+  <span class="sitem">IN <b>${inCount.toLocaleString()}</b></span>
+`; 
 }
 
 /* ---------- Rendering ---------- */
