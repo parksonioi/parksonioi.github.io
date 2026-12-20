@@ -556,6 +556,26 @@ function fetchBrandAPI(params){
   });
 }
 
+  /* ---------- Cache ---------- */
+function loadCache(){
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    if(!raw) return null;
+    const obj = JSON.parse(raw);
+    if(Date.now() - obj.ts > CACHE_TTL) return null;
+    return obj;
+  } catch(e){ return null; }
+}
+
+function saveCache(payload){
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify({
+      ts: Date.now(),
+      headers: payload.headers,
+      rows: payload.rows
+    }));
+  } catch(e){ /* ignore */ }
+}
 /* ---------- Status classification ---------- */
 function classifyLatestStatus(presentSet, sortedMonthKeys, latestKey, lastSeenBefore){
   if(!latestKey) return 'NO RECORD';
