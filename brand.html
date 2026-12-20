@@ -201,8 +201,12 @@ th{
   font-weight:800;
   text-transform:uppercase;
   border-bottom:1px solid #ead9cf;
+  cursor:pointer;
+  user-select:none;
 }
-tbody tr{transition:background .15s ease}
+th:hover{background:linear-gradient(180deg,#f7ece6,#f2e2da)}
+th .sort-ind{font-size:9px;margin-left:4px;opacity:.6}
+tbody tr{transition:background .15s ease;cursor:pointer}
 tbody tr:hover{background:#fcf6f2}
 tbody tr:last-child td{border-bottom:0}
 td b{color:var(--wine2)}
@@ -223,6 +227,7 @@ td:nth-child(3) b{color:var(--ink)}
 .pill-possible{background:var(--redbg);color:var(--red)}
 .pill-gap{background:var(--amberbg);color:var(--amber)}
 .pill-neutral{background:#f2edea;color:#7a6e74}
+.pill-in{background:#eef7ee;color:#2e7d4f}
 
 .empty{text-align:center;padding:40px 16px;color:var(--muted);font-size:14px}
 
@@ -250,6 +255,11 @@ button{
 button:hover{filter:brightness(1.08);box-shadow:0 8px 20px rgba(90,20,45,.28)}
 button:active{transform:scale(.97)}
 button:disabled{opacity:.4;cursor:not-allowed;box-shadow:none}
+button.secondary{
+  background:#fff;
+  color:var(--wine);
+  box-shadow:inset 0 0 0 1px var(--line);
+}
 
 .note{font-size:12px;line-height:1.55;color:var(--muted)}
 footer{
@@ -261,14 +271,144 @@ footer{
 }
 .hidden{display:none!important}
 
+/* === MODAL (detail view) === */
+.modal-backdrop{
+  position:fixed;
+  inset:0;
+  background:rgba(28,10,18,.55);
+  backdrop-filter:blur(4px);
+  -webkit-backdrop-filter:blur(4px);
+  z-index:200;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:16px;
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .2s ease;
+}
+.modal-backdrop.open{opacity:1;pointer-events:auto}
+.modal{
+  background:var(--card);
+  border-radius:20px;
+  max-width:520px;
+  width:100%;
+  max-height:85vh;
+  overflow:auto;
+  box-shadow:0 30px 80px rgba(61,12,30,.4);
+  border:1px solid var(--line);
+  transform:translateY(10px) scale(.98);
+  transition:transform .2s ease;
+}
+.modal-backdrop.open .modal{transform:translateY(0) scale(1)}
+.modal-head{
+  padding:18px 20px;
+  background:linear-gradient(135deg,#3d0c1e,#7a1f3d);
+  color:#fff;
+  border-radius:20px 20px 0 0;
+  position:relative;
+}
+.modal-head .eyebrow{
+  font-size:10px;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--gold2);
+  font-weight:800;
+}
+.modal-head h3{
+  margin:4px 0 0;
+  font-size:18px;
+  font-weight:700;
+}
+.modal-head .sub{
+  font-size:12px;
+  color:#e9d3db;
+  margin-top:2px;
+}
+.modal-close{
+  position:absolute;
+  top:14px;right:14px;
+  width:32px;height:32px;
+  border-radius:50%;
+  background:rgba(255,255,255,.16);
+  color:#fff;
+  border:0;
+  font-size:18px;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  box-shadow:none;
+  padding:0;
+}
+.modal-close:hover{background:rgba(255,255,255,.28)}
+.modal-body{padding:16px 20px 20px}
+.modal-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill, minmax(90px, 1fr));
+  gap:8px;
+  margin-top:12px;
+}
+.modal-cell{
+  background:linear-gradient(145deg,#fffdfb,#fbf4ef);
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:8px;
+  text-align:center;
+}
+.modal-cell .m{
+  font-size:10px;
+  color:var(--muted);
+  font-weight:700;
+  letter-spacing:.02em;
+}
+.modal-cell .v{
+  font-size:18px;
+  margin-top:2px;
+  font-weight:800;
+}
+.modal-cell.yes .v{color:var(--green)}
+.modal-cell.no .v{color:#c9b8c0}
+.modal-info{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-bottom:8px;
+}
+.modal-info .kv{
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:6px 10px;
+  font-size:12px;
+  font-weight:700;
+  color:var(--wine);
+}
+.modal-info .kv span{color:var(--muted);font-weight:600;margin-right:4px}
+
+/* === MOBILE === */
 @media(max-width:760px){
+  header{padding:16px 14px 14px}
   main{padding:0 10px 30px}
-  .searchbar{flex-wrap:wrap}
-  .searchbar input{flex:1 1 100%}
-  .searchbar select{flex:1}
-  .summaryrow{font-size:10px}
-  .summaryrow .sitem{padding:3px 8px}
-  th,td{padding:9px 10px}
+  .searchbar{flex-wrap:wrap;padding:8px}
+  .searchbar input{flex:1 1 100%;font-size:14px}
+  .searchbar select{flex:1 1 calc(50% - 4px);font-size:11px;padding:7px 8px}
+  .summaryrow{font-size:10px;gap:4px}
+  .summaryrow .sitem{padding:3px 7px;gap:3px}
+  .summaryrow .sitem b{font-size:10px}
+  table{font-size:12px;min-width:600px}
+  th,td{padding:8px 8px}
+  th{font-size:9px}
+  .pagination{flex-direction:column;align-items:stretch}
+  .pagination .actions{display:flex;gap:8px}
+  .pagination button{flex:1}
+  button{padding:8px 14px;font-size:11px}
+  .modal{max-width:100%;border-radius:16px}
+  .modal-head{border-radius:16px 16px 0 0;padding:16px}
+  .modal-body{padding:14px 16px 16px}
+  .modal-grid{grid-template-columns:repeat(3, 1fr);gap:6px}
+  .modal-cell{padding:6px}
+  .modal-cell .v{font-size:15px}
 }
 </style>
 </head>
@@ -286,17 +426,20 @@ footer{
 </header>
 
 <main>
-  <!-- === STICKY TOP: SEARCH + SUMMARY === -->
+  <!-- === STICKY TOP: SEARCH + FILTER + SUMMARY === -->
   <div class="toparea">
     <div class="searchbar">
       <input id="searchBox" type="search" placeholder="Cari Dept Code, Dept Name atau Brand...">
+      <select id="deptFilter">
+        <option value="ALL">All Depts</option>
+      </select>
       <select id="statusFilter">
         <option value="ALL">All Statuses</option>
         <option>ACTIVE</option>
+        <option>IN</option>
         <option>RETURNED</option>
         <option>MISSING 1 MONTH</option>
         <option>POSSIBLE OUT</option>
-        <option>IN</option>
         <option>NO RECORD</option>
       </select>
     </div>
@@ -308,12 +451,12 @@ footer{
     <table id="resultsTable">
       <thead>
         <tr>
-          <th>DEPT CODE</th>
-          <th>DEPT NAME</th>
-          <th>BRAND NAME</th>
-          <th>LATEST STATUS</th>
-          <th>LAST SEEN</th>
-          <th>MONTHS SINCE LAST SEEN</th>
+          <th data-sort="code">DEPT CODE<span class="sort-ind"></span></th>
+          <th data-sort="dept">DEPT NAME<span class="sort-ind"></span></th>
+          <th data-sort="brand">BRAND NAME<span class="sort-ind"></span></th>
+          <th data-sort="status">LATEST STATUS<span class="sort-ind"></span></th>
+          <th data-sort="lastSeen">LAST SEEN<span class="sort-ind"></span></th>
+          <th data-sort="monthsSinceLastSeen">MONTHS SINCE LAST SEEN<span class="sort-ind"></span></th>
         </tr>
       </thead>
       <tbody><tr><td colspan="6" class="empty">Memuatkan data...</td></tr></tbody>
@@ -322,7 +465,7 @@ footer{
 
   <div class="pagination">
     <span class="note" id="resultCount">—</span>
-    <div style="display:flex;gap:8px">
+    <div class="actions" style="display:flex;gap:8px">
       <button id="prevPage">PREVIOUS</button>
       <button id="nextPage">NEXT</button>
     </div>
@@ -331,15 +474,46 @@ footer{
 
 <footer>Parkson Brand Movement Center · Auto-loaded from BrandListMaster</footer>
 
+<!-- === DETAIL MODAL === -->
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="eyebrow" id="modalDept">—</div>
+      <h3 id="modalBrand">—</h3>
+      <div class="sub" id="modalSub">—</div>
+      <button class="modal-close" id="modalClose">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-info" id="modalInfo"></div>
+      <div class="modal-grid" id="modalGrid"></div>
+    </div>
+  </div>
+</div>
+
 <script>
 const $ = id => document.getElementById(id);
 const MASTER_API = 'https://script.google.com/macros/s/AKfycbzeomqBo3KL_z5wIULvMdtIatxF980h0vRXBQiEohhnUo8EyEN6FJOv4B5bcvdi6u0L8w/exec';
 const PAGE_SIZE = 50;
+const CACHE_KEY = 'brandMaster_v2';
+const CACHE_TTL = 1000 * 60 * 30; // 30 minit
 
 let months = [];
+let monthKeys = [];
 let searchRows = [];
 let page = 0;
 let latestMonthKey = '';
+let sortKey = 'status';
+let sortDir = 'asc';
+let deptOptions = [];
+
+const STATUS_ORDER = {
+  'ACTIVE': 0,
+  'IN': 1,
+  'RETURNED': 2,
+  'MISSING 1 MONTH': 3,
+  'POSSIBLE OUT': 4,
+  'NO RECORD': 5
+};
 
 const monthNames = ['','January','February','March','April','May','June','July','August','September','October','November','December'];
 
@@ -402,38 +576,93 @@ function classifyLatestStatus(presentSet, sortedMonthKeys, latestKey, everSeen){
   return 'RETURNED';
 }
 
+/* ---------- Cache ---------- */
+function loadCache(){
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    if(!raw) return null;
+    const obj = JSON.parse(raw);
+    if(Date.now() - obj.ts > CACHE_TTL) return null;
+    return obj;
+  } catch(e){ return null; }
+}
+function saveCache(payload){
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify({
+      ts: Date.now(),
+      headers: payload.headers,
+      rows: payload.rows
+    }));
+  } catch(e){ /* ignore */ }
+}
+
+/* ---------- Build rows from matrix ---------- */
+function buildFromMatrix(headers, rows){
+  monthKeys = headers.slice(3, -1);
+  latestMonthKey = monthKeys[monthKeys.length - 1];
+
+  searchRows = rows.slice(1).map(function(r){
+    const code = clean(r[0]);
+    const dept = clean(r[1]);
+    const brand = clean(r[2]);
+    const presentSet = new Set();
+    const presentArr = [];
+    monthKeys.forEach(function(k, i){
+      if(r[3 + i] === '✅'){
+        presentSet.add(k);
+        presentArr.push(k);
+      }
+    });
+    const everSeen = r[headers.length - 1] === '✅';
+    presentArr.sort();
+    const lastSeen = presentArr[presentArr.length - 1] || '';
+    const latest = classifyLatestStatus(presentSet, monthKeys, latestMonthKey, everSeen);
+
+    return {
+      code: code, dept: dept, brand: brand, latest: latest,
+      present: presentArr,
+      lastSeen: lastSeen,
+      monthsSinceLastSeen: monthsSinceLastSeen(lastSeen, latestMonthKey),
+      everSeen: everSeen
+    };
+  });
+
+  // Dept options
+  const deptSet = new Set();
+  searchRows.forEach(function(r){ deptSet.add(r.dept); });
+  deptOptions = [...deptSet].sort();
+
+  const sel = $('deptFilter');
+  const current = sel.value;
+  sel.innerHTML = '<option value="ALL">All Depts</option>' +
+    deptOptions.map(function(d){ return '<option>' + esc(d) + '</option>'; }).join('');
+  if(current && deptOptions.indexOf(current) >= 0) sel.value = current;
+}
+
 /* ---------- Master data ---------- */
-async function loadMasterData(){
+async function loadMasterData(forceRefresh){
   setStatus('Memuatkan registry...');
   try {
-    const result = await fetchBrandAPI({ action: 'registry' });
-    const rows = result.registry || [];
-    if(!rows.length) throw new Error('Registry kosong');
+    let headers, rows;
 
-    const headers = rows[0];
-    const monthKeys = headers.slice(3, -1);
-    latestMonthKey = monthKeys[monthKeys.length - 1];
+    if(!forceRefresh){
+      const cached = loadCache();
+      if(cached){
+        headers = cached.headers;
+        rows = cached.rows;
+        setStatus('Memuatkan dari cache...');
+      }
+    }
 
-    searchRows = rows.slice(1).map(function(r){
-      const code = clean(r[0]);
-      const dept = clean(r[1]);
-      const brand = clean(r[2]);
-      const presentSet = new Set();
-      monthKeys.forEach(function(k, i){
-        if(r[3 + i] === '✅') presentSet.add(k);
-      });
-      const everSeen = r[headers.length - 1] === '✅';
-      const presentArr = [...presentSet].sort();
-      const lastSeen = presentArr[presentArr.length - 1] || '';
-      const latest = classifyLatestStatus(presentSet, monthKeys, latestMonthKey, everSeen);
+    if(!headers){
+      const result = await fetchBrandAPI({ action: 'registry' });
+      rows = result.registry || [];
+      if(!rows.length) throw new Error('Registry kosong');
+      headers = rows[0];
+      saveCache({ headers: headers, rows: rows });
+    }
 
-      return {
-        code: code, dept: dept, brand: brand, latest: latest,
-        lastSeen: lastSeen,
-        monthsSinceLastSeen: monthsSinceLastSeen(lastSeen, latestMonthKey),
-        everSeen: everSeen
-      };
-    });
+    buildFromMatrix(headers, rows);
 
     page = 0;
     renderResults();
@@ -456,13 +685,6 @@ function renderSummaryRow(){
     $('summaryRow').innerHTML = '';
     return;
   }
-
-  const latestCount = searchRows.filter(r => r.lastSeen === latestMonthKey).length;
-  const prevKey = (function(){
-    const [y,m] = latestMonthKey.split('-').map(Number);
-    const d = new Date(y, m-2, 1);
-    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
-  })();
 
   let activeCount = 0, returnedCount = 0, possibleCount = 0, missingCount = 0, inCount = 0, noRecordCount = 0;
   searchRows.forEach(r => {
@@ -488,7 +710,8 @@ function renderSummaryRow(){
 
 /* ---------- Rendering ---------- */
 function statusClass(s){
-  if(s === 'ACTIVE' || s === 'IN') return 'pill-active';
+  if(s === 'ACTIVE') return 'pill-active';
+  if(s === 'IN') return 'pill-in';
   if(s === 'RETURNED') return 'pill-returned';
   if(s === 'POSSIBLE OUT') return 'pill-possible';
   if(s === 'MISSING 1 MONTH') return 'pill-gap';
@@ -502,19 +725,41 @@ function matchesQuery(r, q){
   return terms.every(t => hay.includes(t));
 }
 
+function sortRows(rows){
+  const dir = sortDir === 'asc' ? 1 : -1;
+  return rows.sort(function(a, b){
+    if(sortKey === 'status'){
+      const sa = STATUS_ORDER[a.latest] ?? 99;
+      const sb = STATUS_ORDER[b.latest] ?? 99;
+      if(sa !== sb) return (sa - sb) * dir;
+      return a.code.localeCompare(b.code, undefined, {numeric:true}) || a.brand.localeCompare(b.brand);
+    }
+    if(sortKey === 'monthsSinceLastSeen'){
+      if(a.monthsSinceLastSeen !== b.monthsSinceLastSeen) return (a.monthsSinceLastSeen - b.monthsSinceLastSeen) * dir;
+      return a.code.localeCompare(b.code, undefined, {numeric:true}) || a.brand.localeCompare(b.brand);
+    }
+    if(sortKey === 'lastSeen'){
+      if((a.lastSeen || '') !== (b.lastSeen || '')) return (a.lastSeen || '').localeCompare(b.lastSeen || '') * dir;
+      return a.code.localeCompare(b.code, undefined, {numeric:true}) || a.brand.localeCompare(b.brand);
+    }
+    const va = String(a[sortKey] || '');
+    const vb = String(b[sortKey] || '');
+    return va.localeCompare(vb, undefined, {numeric:true}) * dir;
+  });
+}
+
 function renderResults(){
   const q = clean($('searchBox').value);
   const status = $('statusFilter').value;
+  const dept = $('deptFilter').value;
 
   let found = searchRows.filter(r =>
     matchesQuery(r, q) &&
-    (status === 'ALL' || r.latest === status)
+    (status === 'ALL' || r.latest === status) &&
+    (dept === 'ALL' || r.dept === dept)
   );
 
-  found.sort((a,b) =>
-    a.code.localeCompare(b.code, undefined, {numeric:true}) ||
-    a.brand.localeCompare(b.brand)
-  );
+  found = sortRows(found);
 
   const total = found.length;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -524,13 +769,17 @@ function renderResults(){
   const slice = found.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
 
   const head = '<thead><tr>' +
-    '<th>DEPT CODE</th><th>DEPT NAME</th><th>BRAND NAME</th>' +
-    '<th>LATEST STATUS</th><th>LAST SEEN</th><th>MONTHS SINCE LAST SEEN</th>' +
+    '<th data-sort="code">DEPT CODE<span class="sort-ind">' + (sortKey === 'code' ? (sortDir === 'asc' ? '▲' : '▼') : '') + '</span></th>' +
+    '<th data-sort="dept">DEPT NAME<span class="sort-ind">' + (sortKey === 'dept' ? (sortDir === 'asc' ? '▲' : '▼') : '') + '</span></th>' +
+    '<th data-sort="brand">BRAND NAME<span class="sort-ind">' + (sortKey === 'brand' ? (sortDir === 'asc' ? '▲' : '▼') : '') + '</span></th>' +
+    '<th data-sort="status">LATEST STATUS<span class="sort-ind">' + (sortKey === 'status' ? (sortDir === 'asc' ? '▲' : '▼') : '') + '</span></th>' +
+    '<th data-sort="lastSeen">LAST SEEN<span class="sort-ind">' + (sortKey === 'lastSeen' ? (sortDir === 'asc' ? '▲' : '▼') : '') + '</span></th>' +
+    '<th data-sort="monthsSinceLastSeen">MONTHS SINCE LAST SEEN<span class="sort-ind">' + (sortKey === 'monthsSinceLastSeen' ? (sortDir === 'asc' ? '▲' : '▼') : '') + '</span></th>' +
     '</tr></thead>';
 
   const body = slice.length
     ? slice.map(r =>
-        `<tr>
+        `<tr data-code="${esc(r.code)}" data-brand="${esc(r.brand)}">
           <td><b>${esc(r.code)}</b></td>
           <td>${esc(r.dept)}</td>
           <td><b>${esc(r.brand)}</b></td>
@@ -544,16 +793,80 @@ function renderResults(){
   $('resultCount').textContent = `${total.toLocaleString()} brand/dept` + (q ? ' · Carian: ' + q : '');
   $('prevPage').disabled = page <= 0;
   $('nextPage').disabled = page >= pages - 1;
+
+  // wire sort headers + row click
+  $('resultsTable').querySelectorAll('th[data-sort]').forEach(function(th){
+    th.addEventListener('click', function(){
+      const k = th.getAttribute('data-sort');
+      if(sortKey === k){
+        sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+      } else {
+        sortKey = k;
+        sortDir = 'asc';
+      }
+      page = 0;
+      renderResults();
+    });
+  });
+
+  $('resultsTable').querySelectorAll('tbody tr[data-code]').forEach(function(tr){
+    tr.addEventListener('click', function(){
+      const code = tr.getAttribute('data-code');
+      const brand = tr.getAttribute('data-brand');
+      openDetail(code, brand);
+    });
+  });
+}
+
+/* ---------- Detail modal ---------- */
+function openDetail(code, brand){
+  const row = searchRows.find(function(r){ return r.code === code && r.brand === brand; });
+  if(!row) return;
+
+  $('modalDept').textContent = row.code + ' · ' + row.dept;
+  $('modalBrand').textContent = row.brand;
+  $('modalSub').textContent = row.latest + ' · Last seen ' + (row.lastSeen ? monthShort(row.lastSeen) : '—');
+
+  const presentSet = new Set(row.present);
+  const infoHtml = [
+    '<div class="kv"><span>Status</span>' + esc(row.latest) + '</div>',
+    '<div class="kv"><span>Last Seen</span>' + esc(row.lastSeen ? monthShort(row.lastSeen) : '—') + '</div>',
+    '<div class="kv"><span>Months Since</span>' + row.monthsSinceLastSeen + '</div>',
+    '<div class="kv"><span>Ever Seen</span>' + (row.everSeen ? '✅' : '❌') + '</div>'
+  ].join('');
+  $('modalInfo').innerHTML = infoHtml;
+
+  const gridHtml = monthKeys.map(function(k){
+    const yes = presentSet.has(k);
+    return '<div class="modal-cell ' + (yes ? 'yes' : 'no') + '">' +
+      '<div class="m">' + esc(monthShort(k)) + '</div>' +
+      '<div class="v">' + (yes ? '✅' : '❌') + '</div>' +
+      '</div>';
+  }).join('');
+  $('modalGrid').innerHTML = gridHtml;
+
+  $('modalBackdrop').classList.add('open');
+}
+function closeDetail(){
+  $('modalBackdrop').classList.remove('open');
 }
 
 /* ---------- Wiring ---------- */
 $('searchBox').addEventListener('input', () => { page = 0; renderResults(); });
 $('statusFilter').addEventListener('change', () => { page = 0; renderResults(); });
+$('deptFilter').addEventListener('change', () => { page = 0; renderResults(); });
 $('prevPage').addEventListener('click', () => { page = Math.max(0, page - 1); renderResults(); });
 $('nextPage').addEventListener('click', () => { page++; renderResults(); });
+$('modalClose').addEventListener('click', closeDetail);
+$('modalBackdrop').addEventListener('click', function(e){
+  if(e.target === $('modalBackdrop')) closeDetail();
+});
+document.addEventListener('keydown', function(e){
+  if(e.key === 'Escape') closeDetail();
+});
 
 /* ---------- AUTO-LOAD ON OPEN ---------- */
-loadMasterData();
+loadMasterData(false);
 </script>
 </body>
 </html>
