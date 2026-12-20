@@ -557,7 +557,7 @@ function fetchBrandAPI(params){
 }
 
 /* ---------- Status classification ---------- */
-function classifyLatestStatus(presentSet, sortedMonthKeys, latestKey, everSeen){
+function classifyLatestStatus(presentSet, sortedMonthKeys, latestKey, lastSeenBefore){
   if(!latestKey) return 'NO RECORD';
 
   if(!presentSet.has(latestKey)){
@@ -565,35 +565,15 @@ function classifyLatestStatus(presentSet, sortedMonthKeys, latestKey, everSeen){
     const prevKey = idx > 0 ? sortedMonthKeys[idx-1] : '';
 
     if(prevKey && presentSet.has(prevKey)) return 'MISSING 1 MONTH';
-    if(everSeen) return 'POSSIBLE OUT';
+    if(lastSeenBefore && lastSeenBefore !== '—') return 'POSSIBLE OUT';
     return 'NO RECORD';
   }
 
   const idx = sortedMonthKeys.indexOf(latestKey);
   const prevKey = idx > 0 ? sortedMonthKeys[idx-1] : '';
   if(prevKey && presentSet.has(prevKey)) return 'ACTIVE';
-  if(presentSet.size === 1 && !everSeen) return 'IN';
+  if(presentSet.size === 1 && (!lastSeenBefore || lastSeenBefore === '—')) return 'IN';
   return 'RETURNED';
-}
-
-/* ---------- Cache ---------- */
-function loadCache(){
-  try {
-    const raw = localStorage.getItem(CACHE_KEY);
-    if(!raw) return null;
-    const obj = JSON.parse(raw);
-    if(Date.now() - obj.ts > CACHE_TTL) return null;
-    return obj;
-  } catch(e){ return null; }
-}
-function saveCache(payload){
-  try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify({
-      ts: Date.now(),
-      headers: payload.headers,
-      rows: payload.rows
-    }));
-  } catch(e){ /* ignore */ }
 }
 
 /* ---------- Build rows from matrix ---------- */
@@ -613,17 +593,19 @@ function buildFromMatrix(headers, rows){
         presentArr.push(k);
       }
     });
-    const everSeen = r[headers.length - 1] === '✅';
+    const lastSeenBefore = clean(r[headers.length - 1] || '');
+    const everSeen = lastSeenBefore && lastSeenBefore !== '—';
     presentArr.sort();
     const lastSeen = presentArr[presentArr.length - 1] || '';
-    const latest = classifyLatestStatus(presentSet, monthKeys, latestMonthKey, everSeen);
+    const latest = classifyLatestStatus(presentSet, monthKeys, latestMonthKey, lastSeenBefore);
 
     return {
       code: code, dept: dept, brand: brand, latest: latest,
       present: presentArr,
       lastSeen: lastSeen,
       monthsSinceLastSeen: monthsSinceLastSeen(lastSeen, latestMonthKey),
-      everSeen: everSeen
+      everSeen: everSeen,
+      lastSeenBefore: lastSeenBefore
     };
   });
 
