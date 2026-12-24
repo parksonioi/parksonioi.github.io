@@ -239,6 +239,80 @@
 
   .file-label input { display: none; }
 
+  /* URL input */
+  .url-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 320px;
+    min-width: 260px;
+  }
+
+  .url-input {
+    flex: 1;
+    padding: 10px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 13px;
+    font-family: inherit;
+    transition: all 0.25s var(--ease-ios);
+    min-width: 0;
+  }
+
+  .url-input:focus {
+    outline: none;
+    border-color: var(--gold);
+    box-shadow: 0 0 0 4px rgba(201, 162, 39, 0.18);
+  }
+
+  .url-input::placeholder {
+    color: var(--text-muted);
+    opacity: 0.7;
+  }
+
+  /* Select */
+  .select-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .select-wrap label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    white-space: nowrap;
+  }
+
+  .select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding: 10px 38px 10px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.25s var(--ease-ios);
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1l5 5 5-5' stroke='%236B1F2A' stroke-width='1.8' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+  }
+
+  .select:focus {
+    outline: none;
+    border-color: var(--gold);
+    box-shadow: 0 0 0 4px rgba(201, 162, 39, 0.18);
+  }
+
   #status {
     display: inline-flex;
     align-items: center;
@@ -426,6 +500,7 @@
     .brand-mark { width: 44px; height: 44px; font-size: 17px; }
     .toolbar { gap: 8px; }
     .btn, .file-label { padding: 10px 14px; font-size: 13px; }
+    .url-wrap { flex: 1 1 100%; }
   }
 
   @keyframes fadeInUp {
@@ -463,10 +538,22 @@
         <input type="file" id="fileInput" accept=".txt">
       </label>
 
-      <button class="btn btn-ghost" id="loadUrlBtn">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-        Muat dari URL
-      </button>
+      <div class="url-wrap">
+        <input type="text" id="urlInput" class="url-input" placeholder="https://... (URL fail TXT) — kosongkan untuk guna fail tempatan">
+        <button class="btn btn-ghost" id="loadUrlBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          Muat
+        </button>
+      </div>
+
+      <div class="select-wrap">
+        <label for="viewMode">Tunjuk</label>
+        <select id="viewMode" class="select">
+          <option value="outright" selected>Outright sahaja</option>
+          <option value="csgnmnt">Csgnmnt sahaja</option>
+          <option value="both">Kedua-dua</option>
+        </select>
+      </div>
 
       <div class="spacer"></div>
 
@@ -475,7 +562,7 @@
         Eksport Excel
       </button>
 
-      <span id="status">Sila pilih fail TXT atau muat dari URL.</span>
+      <span id="status">Sila pilih fail TXT atau tampal URL.</span>
     </div>
   </div>
 
@@ -532,14 +619,7 @@
 let fileType = "RA04";        // "RA04" atau "RA4A"
 let rowsData = [];
 let allRawLines = [];
-
-/* =========================================================
-   Konfigurasi
-   ========================================================= */
-const DEFAULT_URLS = [
-  "https://raw.githubusercontent.com/parksonioi/parksonioi.github.io/refs/heads/main/FYE2026-RA04-127.txt",
-  "https://raw.githubusercontent.com/parksonioi/parksonioi.github.io/refs/heads/main/FYE2026-RA4A-127.txt"
-];
+let currentView = "outright"; // "outright" | "csgnmnt" | "both"
 
 /* =========================================================
    Parser header produk (fixed-width)
@@ -576,7 +656,7 @@ function detectFileType(lines) {
     if (/^Report Code\s*:\s*RA4A/i.test(s)) return "RA4A";
     if (/^Report Code\s*:\s*RA04/i.test(s)) return "RA04";
   }
-  return "RA04"; // default
+  return "RA04";
 }
 
 /* =========================================================
@@ -592,7 +672,6 @@ function classifyLine(line) {
   if (/Company\s+Total/i.test(s)) return "company-total-label";
   if (/^GRAND\s+TOTAL/i.test(s)) return "grandtotal";
 
-  // RA4A: "Outrgt :" atau RA04: "Outright:"
   if (/^Outr(?:ight|gt)\s*:/i.test(s)) return "outright";
   if (/^Csgnmnt\s*:/i.test(s)) return "csgnmnt";
 
@@ -636,7 +715,6 @@ function map9(nums) {
       varMarkOn:    ""
     };
   }
-  // RA04
   return {
     actualQty:    "",
     actualCost:   nums[0],
@@ -684,30 +762,30 @@ function buildTableHead() {
         <th>Brand Description</th>
         <th>Short SKU</th>
         <th>Description</th>
-        <th>Actual Cost</th>
-        <th>Actual Retail</th>
-        <th>Actual MarkOn%</th>
-        <th>RI Cost</th>
-        <th>RI Retail</th>
-        <th>RI MarkOn%</th>
-        <th>Adj Cost</th>
-        <th>Adj Retail</th>
-        <th>Adj MarkOn%</th>
-        <th>Var Cost</th>
-        <th>Var Retail</th>
-        <th>Var MarkOn%</th>
-        <th>Csgn Actual Cost</th>
-        <th>Csgn Actual Retail</th>
-        <th>Csgn Actual MarkOn%</th>
-        <th>Csgn RI Cost</th>
-        <th>Csgn RI Retail</th>
-        <th>Csgn RI MarkOn%</th>
-        <th>Csgn Adj Cost</th>
-        <th>Csgn Adj Retail</th>
-        <th>Csgn Adj MarkOn%</th>
-        <th>Csgn Var Cost</th>
-        <th>Csgn Var Retail</th>
-        <th>Csgn Var MarkOn%</th>
+        <th class="out-col">Actual Cost</th>
+        <th class="out-col">Actual Retail</th>
+        <th class="out-col">Actual MarkOn%</th>
+        <th class="out-col">RI Cost</th>
+        <th class="out-col">RI Retail</th>
+        <th class="out-col">RI MarkOn%</th>
+        <th class="out-col">Adj Cost</th>
+        <th class="out-col">Adj Retail</th>
+        <th class="out-col">Adj MarkOn%</th>
+        <th class="out-col">Var Cost</th>
+        <th class="out-col">Var Retail</th>
+        <th class="out-col">Var MarkOn%</th>
+        <th class="csgn-col">Csgn Actual Cost</th>
+        <th class="csgn-col">Csgn Actual Retail</th>
+        <th class="csgn-col">Csgn Actual MarkOn%</th>
+        <th class="csgn-col">Csgn RI Cost</th>
+        <th class="csgn-col">Csgn RI Retail</th>
+        <th class="csgn-col">Csgn RI MarkOn%</th>
+        <th class="csgn-col">Csgn Adj Cost</th>
+        <th class="csgn-col">Csgn Adj Retail</th>
+        <th class="csgn-col">Csgn Adj MarkOn%</th>
+        <th class="csgn-col">Csgn Var Cost</th>
+        <th class="csgn-col">Csgn Var Retail</th>
+        <th class="csgn-col">Csgn Var MarkOn%</th>
       </tr>
     `;
   } else {
@@ -720,30 +798,30 @@ function buildTableHead() {
         <th>Brand Description</th>
         <th>Short SKU</th>
         <th>Description</th>
-        <th>Actual Qty</th>
-        <th>Actual Cost</th>
-        <th>Actual Retail</th>
-        <th>Actual MarkOn%</th>
-        <th>RI Qty</th>
-        <th>RI Cost</th>
-        <th>RI Retail</th>
-        <th>RI MarkOn%</th>
-        <th>Var Qty</th>
-        <th>Var Cost</th>
-        <th>Var Retail</th>
-        <th>Var MarkOn%</th>
-        <th>Csgn Qty</th>
-        <th>Csgn Cost</th>
-        <th>Csgn Retail</th>
-        <th>Csgn MarkOn%</th>
-        <th>Csgn RI Qty</th>
-        <th>Csgn RI Cost</th>
-        <th>Csgn RI Retail</th>
-        <th>Csgn RI MarkOn%</th>
-        <th>Csgn Var Qty</th>
-        <th>Csgn Var Cost</th>
-        <th>Csgn Var Retail</th>
-        <th>Csgn Var MarkOn%</th>
+        <th class="out-col">Actual Qty</th>
+        <th class="out-col">Actual Cost</th>
+        <th class="out-col">Actual Retail</th>
+        <th class="out-col">Actual MarkOn%</th>
+        <th class="out-col">RI Qty</th>
+        <th class="out-col">RI Cost</th>
+        <th class="out-col">RI Retail</th>
+        <th class="out-col">RI MarkOn%</th>
+        <th class="out-col">Var Qty</th>
+        <th class="out-col">Var Cost</th>
+        <th class="out-col">Var Retail</th>
+        <th class="out-col">Var MarkOn%</th>
+        <th class="csgn-col">Csgn Qty</th>
+        <th class="csgn-col">Csgn Cost</th>
+        <th class="csgn-col">Csgn Retail</th>
+        <th class="csgn-col">Csgn MarkOn%</th>
+        <th class="csgn-col">Csgn RI Qty</th>
+        <th class="csgn-col">Csgn RI Cost</th>
+        <th class="csgn-col">Csgn RI Retail</th>
+        <th class="csgn-col">Csgn RI MarkOn%</th>
+        <th class="csgn-col">Csgn Var Qty</th>
+        <th class="csgn-col">Csgn Var Cost</th>
+        <th class="csgn-col">Csgn Var Retail</th>
+        <th class="csgn-col">Csgn Var MarkOn%</th>
       </tr>
     `;
   }
@@ -784,10 +862,18 @@ function addRow(obj, rowClass) {
     ];
   }
 
-  cells.forEach((c) => {
+  cells.forEach((c, i) => {
     const td = document.createElement("td");
     td.textContent = (c === undefined || c === null) ? "" : c;
     if (typeof c === "number" && c < 0) td.classList.add("neg");
+    // Tandakan kelas out-col / csgn-col
+    if (fileType === "RA4A") {
+      if (i >= 7 && i <= 18) td.classList.add("out-col");
+      if (i >= 19 && i <= 30) td.classList.add("csgn-col");
+    } else {
+      if (i >= 7 && i <= 18) td.classList.add("out-col");
+      if (i >= 19 && i <= 30) td.classList.add("csgn-col");
+    }
     tr.appendChild(td);
   });
   tbody.appendChild(tr);
@@ -796,10 +882,33 @@ function addRow(obj, rowClass) {
 }
 
 /* =========================================================
+   Paparan ikut dropdown
+   ========================================================= */
+function applyView() {
+  const mode = document.getElementById("viewMode").value;
+  currentView = mode;
+  const showCsgn = (mode === "csgnmnt" || mode === "both");
+  const showOut  = (mode === "outright" || mode === "both");
+
+  document.querySelectorAll("#outTable thead th").forEach((th) => {
+    if (th.classList.contains("csgn-col")) th.classList.toggle("hidden", !showCsgn);
+    if (th.classList.contains("out-col")) th.classList.toggle("hidden", !showOut);
+  });
+
+  document.querySelectorAll("#outTable tbody tr").forEach(tr => {
+    tr.querySelectorAll("td").forEach(td => {
+      if (td.classList.contains("csgn-col")) td.classList.toggle("hidden", !showCsgn);
+      if (td.classList.contains("out-col")) td.classList.toggle("hidden", !showOut);
+    });
+  });
+}
+
+document.getElementById("viewMode").addEventListener("change", applyView);
+
+/* =========================================================
    Pemprosesan utama
    ========================================================= */
 function processLines(lines) {
-  // Auto-detect
   fileType = detectFileType(lines);
   buildTableHead();
   resetTable();
@@ -817,71 +926,29 @@ function processLines(lines) {
 
     if (fileType === "RA4A") {
       addRow({
-        no: rowCounter,
-        jenis: "SKU",
-        deptCode: currentSku.deptCode,
-        deptName: currentSku.deptName,
-        brand: currentSku.brand,
-        sku: currentSku.sku,
-        desc: currentSku.desc,
-        actualCost: currentSku.out.nums[0],
-        actualRetail: currentSku.out.nums[1],
-        actualMarkOn: currentSku.out.nums[2],
-        riCost: currentSku.out.nums[3],
-        riRetail: currentSku.out.nums[4],
-        riMarkOn: currentSku.out.nums[5],
-        adjCost: currentSku.out.nums[6],
-        adjRetail: currentSku.out.nums[7],
-        adjMarkOn: currentSku.out.nums[8],
-        varCost: currentSku.out.nums[9],
-        varRetail: currentSku.out.nums[10],
-        varMarkOn: currentSku.out.nums[11],
-        csgnActualCost: currentSku.csgn.nums[0],
-        csgnActualRetail: currentSku.csgn.nums[1],
-        csgnActualMarkOn: currentSku.csgn.nums[2],
-        csgnRiCost: currentSku.csgn.nums[3],
-        csgnRiRetail: currentSku.csgn.nums[4],
-        csgnRiMarkOn: currentSku.csgn.nums[5],
-        csgnAdjCost: currentSku.csgn.nums[6],
-        csgnAdjRetail: currentSku.csgn.nums[7],
-        csgnAdjMarkOn: currentSku.csgn.nums[8],
-        csgnVarCost: currentSku.csgn.nums[9],
-        csgnVarRetail: currentSku.csgn.nums[10],
-        csgnVarMarkOn: currentSku.csgn.nums[11]
+        no: rowCounter, jenis: "SKU",
+        deptCode: currentSku.deptCode, deptName: currentSku.deptName,
+        brand: currentSku.brand, sku: currentSku.sku, desc: currentSku.desc,
+        actualCost: currentSku.out.nums[0], actualRetail: currentSku.out.nums[1], actualMarkOn: currentSku.out.nums[2],
+        riCost: currentSku.out.nums[3], riRetail: currentSku.out.nums[4], riMarkOn: currentSku.out.nums[5],
+        adjCost: currentSku.out.nums[6], adjRetail: currentSku.out.nums[7], adjMarkOn: currentSku.out.nums[8],
+        varCost: currentSku.out.nums[9], varRetail: currentSku.out.nums[10], varMarkOn: currentSku.out.nums[11],
+        csgnActualCost: currentSku.csgn.nums[0], csgnActualRetail: currentSku.csgn.nums[1], csgnActualMarkOn: currentSku.csgn.nums[2],
+        csgnRiCost: currentSku.csgn.nums[3], csgnRiRetail: currentSku.csgn.nums[4], csgnRiMarkOn: currentSku.csgn.nums[5],
+        csgnAdjCost: currentSku.csgn.nums[6], csgnAdjRetail: currentSku.csgn.nums[7], csgnAdjMarkOn: currentSku.csgn.nums[8],
+        csgnVarCost: currentSku.csgn.nums[9], csgnVarRetail: currentSku.csgn.nums[10], csgnVarMarkOn: currentSku.csgn.nums[11]
       }, "row-header");
     } else {
       addRow({
-        no: rowCounter,
-        jenis: "SKU",
-        deptCode: currentSku.deptCode,
-        deptName: currentSku.deptName,
-        brand: currentSku.brand,
-        sku: currentSku.sku,
-        desc: currentSku.desc,
-        actualQty: currentSku.out.nums[0],
-        actualCost: currentSku.out.nums[1],
-        actualRetail: currentSku.out.nums[2],
-        actualMarkOn: currentSku.out.nums[3],
-        riQty: currentSku.out.nums[4],
-        riCost: currentSku.out.nums[5],
-        riRetail: currentSku.out.nums[6],
-        riMarkOn: currentSku.out.nums[7],
-        varQty: currentSku.out.nums[8],
-        varCost: currentSku.out.nums[9],
-        varRetail: currentSku.out.nums[10],
-        varMarkOn: currentSku.out.nums[11],
-        csgnQty: currentSku.csgn.nums[0],
-        csgnCost: currentSku.csgn.nums[1],
-        csgnRetail: currentSku.csgn.nums[2],
-        csgnMarkOn: currentSku.csgn.nums[3],
-        csgnRiQty: currentSku.csgn.nums[4],
-        csgnRiCost: currentSku.csgn.nums[5],
-        csgnRiRetail: currentSku.csgn.nums[6],
-        csgnRiMarkOn: currentSku.csgn.nums[7],
-        csgnVarQty: currentSku.csgn.nums[8],
-        csgnVarCost: currentSku.csgn.nums[9],
-        csgnVarRetail: currentSku.csgn.nums[10],
-        csgnVarMarkOn: currentSku.csgn.nums[11]
+        no: rowCounter, jenis: "SKU",
+        deptCode: currentSku.deptCode, deptName: currentSku.deptName,
+        brand: currentSku.brand, sku: currentSku.sku, desc: currentSku.desc,
+        actualQty: currentSku.out.nums[0], actualCost: currentSku.out.nums[1], actualRetail: currentSku.out.nums[2], actualMarkOn: currentSku.out.nums[3],
+        riQty: currentSku.out.nums[4], riCost: currentSku.out.nums[5], riRetail: currentSku.out.nums[6], riMarkOn: currentSku.out.nums[7],
+        varQty: currentSku.out.nums[8], varCost: currentSku.out.nums[9], varRetail: currentSku.out.nums[10], varMarkOn: currentSku.out.nums[11],
+        csgnQty: currentSku.csgn.nums[0], csgnCost: currentSku.csgn.nums[1], csgnRetail: currentSku.csgn.nums[2], csgnMarkOn: currentSku.csgn.nums[3],
+        csgnRiQty: currentSku.csgn.nums[4], csgnRiCost: currentSku.csgn.nums[5], csgnRiRetail: currentSku.csgn.nums[6], csgnRiMarkOn: currentSku.csgn.nums[7],
+        csgnVarQty: currentSku.csgn.nums[8], csgnVarCost: currentSku.csgn.nums[9], csgnVarRetail: currentSku.csgn.nums[10], csgnVarMarkOn: currentSku.csgn.nums[11]
       }, "row-header");
     }
 
@@ -895,71 +962,29 @@ function processLines(lines) {
 
     if (fileType === "RA4A") {
       addRow({
-        no: rowCounter,
-        jenis: "TOTAL-LABEL",
-        deptCode: lastSku ? lastSku.deptCode : "",
-        deptName: lastSku ? lastSku.deptName : "",
-        brand: currentTotal.name,
-        sku: "",
-        desc: currentTotal.name,
-        actualCost: currentTotal.out.nums[0],
-        actualRetail: currentTotal.out.nums[1],
-        actualMarkOn: currentTotal.out.nums[2],
-        riCost: currentTotal.out.nums[3],
-        riRetail: currentTotal.out.nums[4],
-        riMarkOn: currentTotal.out.nums[5],
-        adjCost: currentTotal.out.nums[6],
-        adjRetail: currentTotal.out.nums[7],
-        adjMarkOn: currentTotal.out.nums[8],
-        varCost: currentTotal.out.nums[9],
-        varRetail: currentTotal.out.nums[10],
-        varMarkOn: currentTotal.out.nums[11],
-        csgnActualCost: currentTotal.csgn.nums[0],
-        csgnActualRetail: currentTotal.csgn.nums[1],
-        csgnActualMarkOn: currentTotal.csgn.nums[2],
-        csgnRiCost: currentTotal.csgn.nums[3],
-        csgnRiRetail: currentTotal.csgn.nums[4],
-        csgnRiMarkOn: currentTotal.csgn.nums[5],
-        csgnAdjCost: currentTotal.csgn.nums[6],
-        csgnAdjRetail: currentTotal.csgn.nums[7],
-        csgnAdjMarkOn: currentTotal.csgn.nums[8],
-        csgnVarCost: currentTotal.csgn.nums[9],
-        csgnVarRetail: currentTotal.csgn.nums[10],
-        csgnVarMarkOn: currentTotal.csgn.nums[11]
+        no: rowCounter, jenis: "TOTAL-LABEL",
+        deptCode: lastSku ? lastSku.deptCode : "", deptName: lastSku ? lastSku.deptName : "",
+        brand: currentTotal.name, sku: "", desc: currentTotal.name,
+        actualCost: currentTotal.out.nums[0], actualRetail: currentTotal.out.nums[1], actualMarkOn: currentTotal.out.nums[2],
+        riCost: currentTotal.out.nums[3], riRetail: currentTotal.out.nums[4], riMarkOn: currentTotal.out.nums[5],
+        adjCost: currentTotal.out.nums[6], adjRetail: currentTotal.out.nums[7], adjMarkOn: currentTotal.out.nums[8],
+        varCost: currentTotal.out.nums[9], varRetail: currentTotal.out.nums[10], varMarkOn: currentTotal.out.nums[11],
+        csgnActualCost: currentTotal.csgn.nums[0], csgnActualRetail: currentTotal.csgn.nums[1], csgnActualMarkOn: currentTotal.csgn.nums[2],
+        csgnRiCost: currentTotal.csgn.nums[3], csgnRiRetail: currentTotal.csgn.nums[4], csgnRiMarkOn: currentTotal.csgn.nums[5],
+        csgnAdjCost: currentTotal.csgn.nums[6], csgnAdjRetail: currentTotal.csgn.nums[7], csgnAdjMarkOn: currentTotal.csgn.nums[8],
+        csgnVarCost: currentTotal.csgn.nums[9], csgnVarRetail: currentTotal.csgn.nums[10], csgnVarMarkOn: currentTotal.csgn.nums[11]
       }, "row-total-label");
     } else {
       addRow({
-        no: rowCounter,
-        jenis: "TOTAL-LABEL",
-        deptCode: lastSku ? lastSku.deptCode : "",
-        deptName: lastSku ? lastSku.deptName : "",
-        brand: currentTotal.name,
-        sku: "",
-        desc: currentTotal.name,
-        actualQty: currentTotal.out.nums[0],
-        actualCost: currentTotal.out.nums[1],
-        actualRetail: currentTotal.out.nums[2],
-        actualMarkOn: currentTotal.out.nums[3],
-        riQty: currentTotal.out.nums[4],
-        riCost: currentTotal.out.nums[5],
-        riRetail: currentTotal.out.nums[6],
-        riMarkOn: currentTotal.out.nums[7],
-        varQty: currentTotal.out.nums[8],
-        varCost: currentTotal.out.nums[9],
-        varRetail: currentTotal.out.nums[10],
-        varMarkOn: currentTotal.out.nums[11],
-        csgnQty: currentTotal.csgn.nums[0],
-        csgnCost: currentTotal.csgn.nums[1],
-        csgnRetail: currentTotal.csgn.nums[2],
-        csgnMarkOn: currentTotal.csgn.nums[3],
-        csgnRiQty: currentTotal.csgn.nums[4],
-        csgnRiCost: currentTotal.csgn.nums[5],
-        csgnRiRetail: currentTotal.csgn.nums[6],
-        csgnRiMarkOn: currentTotal.csgn.nums[7],
-        csgnVarQty: currentTotal.csgn.nums[8],
-        csgnVarCost: currentTotal.csgn.nums[9],
-        csgnVarRetail: currentTotal.csgn.nums[10],
-        csgnVarMarkOn: currentTotal.csgn.nums[11]
+        no: rowCounter, jenis: "TOTAL-LABEL",
+        deptCode: lastSku ? lastSku.deptCode : "", deptName: lastSku ? lastSku.deptName : "",
+        brand: currentTotal.name, sku: "", desc: currentTotal.name,
+        actualQty: currentTotal.out.nums[0], actualCost: currentTotal.out.nums[1], actualRetail: currentTotal.out.nums[2], actualMarkOn: currentTotal.out.nums[3],
+        riQty: currentTotal.out.nums[4], riCost: currentTotal.out.nums[5], riRetail: currentTotal.out.nums[6], riMarkOn: currentTotal.out.nums[7],
+        varQty: currentTotal.out.nums[8], varCost: currentTotal.out.nums[9], varRetail: currentTotal.out.nums[10], varMarkOn: currentTotal.out.nums[11],
+        csgnQty: currentTotal.csgn.nums[0], csgnCost: currentTotal.csgn.nums[1], csgnRetail: currentTotal.csgn.nums[2], csgnMarkOn: currentTotal.csgn.nums[3],
+        csgnRiQty: currentTotal.csgn.nums[4], csgnRiCost: currentTotal.csgn.nums[5], csgnRiRetail: currentTotal.csgn.nums[6], csgnRiMarkOn: currentTotal.csgn.nums[7],
+        csgnVarQty: currentTotal.csgn.nums[8], csgnVarCost: currentTotal.csgn.nums[9], csgnVarRetail: currentTotal.csgn.nums[10], csgnVarMarkOn: currentTotal.csgn.nums[11]
       }, "row-total-label");
     }
     currentTotal = null;
@@ -973,71 +998,29 @@ function processLines(lines) {
 
     if (fileType === "RA4A") {
       addRow({
-        no: rowCounter,
-        jenis: jenisLabel || group.jenis,
-        deptCode: lastSku ? lastSku.deptCode : "",
-        deptName: lastSku ? lastSku.deptName : "",
-        brand: nama || group.jenis,
-        sku: "",
-        desc: nama || group.jenis,
-        actualCost: o.actualCost,
-        actualRetail: o.actualRetail,
-        actualMarkOn: o.actualMarkOn,
-        riCost: o.riCost,
-        riRetail: o.riRetail,
-        riMarkOn: o.riMarkOn,
-        adjCost: o.adjCost,
-        adjRetail: o.adjRetail,
-        adjMarkOn: o.adjMarkOn,
-        varCost: o.varCost,
-        varRetail: o.varRetail,
-        varMarkOn: o.varMarkOn,
-        csgnActualCost: c.actualCost,
-        csgnActualRetail: c.actualRetail,
-        csgnActualMarkOn: c.actualMarkOn,
-        csgnRiCost: c.riCost,
-        csgnRiRetail: c.riRetail,
-        csgnRiMarkOn: c.riMarkOn,
-        csgnAdjCost: c.adjCost,
-        csgnAdjRetail: c.adjRetail,
-        csgnAdjMarkOn: c.adjMarkOn,
-        csgnVarCost: c.varCost,
-        csgnVarRetail: c.varRetail,
-        csgnVarMarkOn: c.varMarkOn
+        no: rowCounter, jenis: jenisLabel || group.jenis,
+        deptCode: lastSku ? lastSku.deptCode : "", deptName: lastSku ? lastSku.deptName : "",
+        brand: nama || group.jenis, sku: "", desc: nama || group.jenis,
+        actualCost: o.actualCost, actualRetail: o.actualRetail, actualMarkOn: o.actualMarkOn,
+        riCost: o.riCost, riRetail: o.riRetail, riMarkOn: o.riMarkOn,
+        adjCost: o.adjCost, adjRetail: o.adjRetail, adjMarkOn: o.adjMarkOn,
+        varCost: o.varCost, varRetail: o.varRetail, varMarkOn: o.varMarkOn,
+        csgnActualCost: c.actualCost, csgnActualRetail: c.actualRetail, csgnActualMarkOn: c.actualMarkOn,
+        csgnRiCost: c.riCost, csgnRiRetail: c.riRetail, csgnRiMarkOn: c.riMarkOn,
+        csgnAdjCost: c.adjCost, csgnAdjRetail: c.adjRetail, csgnAdjMarkOn: c.adjMarkOn,
+        csgnVarCost: c.varCost, csgnVarRetail: c.varRetail, csgnVarMarkOn: c.varMarkOn
       }, "row-dept-total");
     } else {
       addRow({
-        no: rowCounter,
-        jenis: jenisLabel || group.jenis,
-        deptCode: lastSku ? lastSku.deptCode : "",
-        deptName: lastSku ? lastSku.deptName : "",
-        brand: nama || group.jenis,
-        sku: "",
-        desc: nama || group.jenis,
-        actualQty: o.actualQty,
-        actualCost: o.actualCost,
-        actualRetail: o.actualRetail,
-        actualMarkOn: o.actualMarkOn,
-        riQty: o.riQty,
-        riCost: o.riCost,
-        riRetail: o.riRetail,
-        riMarkOn: o.riMarkOn,
-        varQty: o.varQty,
-        varCost: o.varCost,
-        varRetail: o.varRetail,
-        varMarkOn: o.varMarkOn,
-        csgnQty: c.actualQty,
-        csgnCost: c.actualCost,
-        csgnRetail: c.actualRetail,
-        csgnMarkOn: c.actualMarkOn,
-        csgnRiQty: c.riQty,
-        csgnRiCost: c.riCost,
-        csgnRiRetail: c.riRetail,
-        csgnRiMarkOn: c.riMarkOn,
-        csgnVarQty: c.varQty,
-        csgnVarCost: c.varCost,
-        csgnVarRetail: c.varRetail,
-        csgnVarMarkOn: c.varMarkOn
+        no: rowCounter, jenis: jenisLabel || group.jenis,
+        deptCode: lastSku ? lastSku.deptCode : "", deptName: lastSku ? lastSku.deptName : "",
+        brand: nama || group.jenis, sku: "", desc: nama || group.jenis,
+        actualQty: o.actualQty, actualCost: o.actualCost, actualRetail: o.actualRetail, actualMarkOn: o.actualMarkOn,
+        riQty: o.riQty, riCost: o.riCost, riRetail: o.riRetail, riMarkOn: o.riMarkOn,
+        varQty: o.varQty, varCost: o.varCost, varRetail: o.varRetail, varMarkOn: o.varMarkOn,
+        csgnQty: c.actualQty, csgnCost: c.actualCost, csgnRetail: c.actualRetail, csgnMarkOn: c.actualMarkOn,
+        csgnRiQty: c.riQty, csgnRiCost: c.riCost, csgnRiRetail: c.riRetail, csgnRiMarkOn: c.riMarkOn,
+        csgnVarQty: c.varQty, csgnVarCost: c.varCost, csgnVarRetail: c.varRetail, csgnVarMarkOn: c.varMarkOn
       }, "row-dept-total");
     }
   }
@@ -1189,6 +1172,7 @@ function processLines(lines) {
     currentGroupTotal = null;
   }
 
+  applyView();
   renderSummary();
   setStatus(`Selesai: ${lines.length} baris asal diproses, ${rowsData.length} baris output. [${fileType}]`, "ok");
   document.getElementById("exportBtn").disabled = false;
@@ -1229,13 +1213,13 @@ function isNumeric(v) {
 
 function hasVariance(cells) {
   const COL = getCOL();
-  let idx;
+  const idx = [];
   if (fileType === "RA4A") {
-    idx = [COL.varCost, COL.varRetail, COL.varMarkOn,
-           COL.csgnVarCost, COL.csgnVarRetail, COL.csgnVarMarkOn];
+    idx.push(COL.varCost, COL.varRetail, COL.varMarkOn,
+             COL.csgnVarCost, COL.csgnVarRetail, COL.csgnVarMarkOn);
   } else {
-    idx = [COL.varQty, COL.varCost, COL.varRetail, COL.varMarkOn,
-           COL.csgnVarQty, COL.csgnVarCost, COL.csgnVarRetail, COL.csgnVarMarkOn];
+    idx.push(COL.varQty, COL.varCost, COL.varRetail, COL.varMarkOn,
+             COL.csgnVarQty, COL.csgnVarCost, COL.csgnVarRetail, COL.csgnVarMarkOn);
   }
   return idx.some(i => isNumeric(cells[i]) && Number(cells[i]) !== 0);
 }
@@ -1255,13 +1239,8 @@ function computeSummary() {
       brands.add(c[COL.brand]);
     }
     if (c[COL.deptCode]) depts.add(c[COL.deptCode] + " " + c[COL.deptName]);
-    if (fileType === "RA4A") {
-      [COL.varCost, COL.csgnVarCost].forEach(i => { if (isNumeric(c[i])) varCost += Number(c[i]); });
-      [COL.varRetail, COL.csgnVarRetail].forEach(i => { if (isNumeric(c[i])) varRetail += Number(c[i]); });
-    } else {
-      [COL.varCost, COL.csgnVarCost].forEach(i => { if (isNumeric(c[i])) varCost += Number(c[i]); });
-      [COL.varRetail, COL.csgnVarRetail].forEach(i => { if (isNumeric(c[i])) varRetail += Number(c[i]); });
-    }
+    [COL.varCost, COL.csgnVarCost].forEach(i => { if (isNumeric(c[i])) varCost += Number(c[i]); });
+    [COL.varRetail, COL.csgnVarRetail].forEach(i => { if (isNumeric(c[i])) varRetail += Number(c[i]); });
   });
 
   return {
@@ -1306,22 +1285,23 @@ document.getElementById("fileInput").addEventListener("change", e => {
 });
 
 /* =========================================================
-   Input: URL (cuba kedua-dua)
+   Input: URL manual
    ========================================================= */
 document.getElementById("loadUrlBtn").addEventListener("click", async () => {
-  setStatus("Memuat dari URL...", null);
-  for (const url of DEFAULT_URLS) {
-    try {
-      const res = await fetch(url, { cache: "no-store" });
-      if (!res.ok) continue;
-      const text = await res.text();
-      processLines(text.split(/\r?\n/));
-      return;
-    } catch (err) {
-      // cuba URL seterusnya
-    }
+  const url = document.getElementById("urlInput").value.trim();
+  if (!url) {
+    setStatus("Sila masukkan URL fail TXT.", "err");
+    return;
   }
-  setStatus("Gagal muat URL (CORS mungkin menghalang; sila muat fail secara manual).", "err");
+  setStatus("Memuat dari URL...", null);
+  try {
+    const res = await fetch(url, { cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const text = await res.text();
+    processLines(text.split(/\r?\n/));
+  } catch (err) {
+    setStatus("Gagal muat URL: " + err.message + " (CORS mungkin menghalang; sila muat fail secara manual).", "err");
+  }
 });
 
 /* =========================================================
@@ -1334,6 +1314,76 @@ function safeSheetName(name) {
   return s;
 }
 
+function getSelectedHeaders() {
+  const showCsgn = (currentView === "csgnmnt" || currentView === "both");
+  const showOut  = (currentView === "outright" || currentView === "both");
+
+  if (fileType === "RA4A") {
+    const headers = ["#","Jenis","Dept Code","Department Name","Brand Description","Short SKU","Description"];
+    if (showOut) headers.push(
+      "Actual Cost","Actual Retail","Actual MarkOn%",
+      "RI Cost","RI Retail","RI MarkOn%",
+      "Adj Cost","Adj Retail","Adj MarkOn%",
+      "Var Cost","Var Retail","Var MarkOn%"
+    );
+    if (showCsgn) headers.push(
+      "Csgn Actual Cost","Csgn Actual Retail","Csgn Actual MarkOn%",
+      "Csgn RI Cost","Csgn RI Retail","Csgn RI MarkOn%",
+      "Csgn Adj Cost","Csgn Adj Retail","Csgn Adj MarkOn%",
+      "Csgn Var Cost","Csgn Var Retail","Csgn Var MarkOn%"
+    );
+    return headers;
+  } else {
+    const headers = ["#","Jenis","Dept Code","Department Name","Brand Description","Short SKU","Description"];
+    if (showOut) headers.push(
+      "Actual Qty","Actual Cost","Actual Retail","Actual MarkOn%",
+      "RI Qty","RI Cost","RI Retail","RI MarkOn%",
+      "Var Qty","Var Cost","Var Retail","Var MarkOn%"
+    );
+    if (showCsgn) headers.push(
+      "Csgn Qty","Csgn Cost","Csgn Retail","Csgn MarkOn%",
+      "Csgn RI Qty","Csgn RI Cost","Csgn RI Retail","Csgn RI MarkOn%",
+      "Csgn Var Qty","Csgn Var Cost","Csgn Var Retail","Csgn Var MarkOn%"
+    );
+    return headers;
+  }
+}
+
+function getSelectedRow(cells) {
+  const showCsgn = (currentView === "csgnmnt" || currentView === "both");
+  const showOut  = (currentView === "outright" || currentView === "both");
+
+  if (fileType === "RA4A") {
+    const row = [cells[0], cells[1], cells[2], cells[3], cells[4], cells[5], cells[6]];
+    if (showOut) row.push(
+      cells[7], cells[8], cells[9],
+      cells[10], cells[11], cells[12],
+      cells[13], cells[14], cells[15],
+      cells[16], cells[17], cells[18]
+    );
+    if (showCsgn) row.push(
+      cells[19], cells[20], cells[21],
+      cells[22], cells[23], cells[24],
+      cells[25], cells[26], cells[27],
+      cells[28], cells[29], cells[30]
+    );
+    return row;
+  } else {
+    const row = [cells[0], cells[1], cells[2], cells[3], cells[4], cells[5], cells[6]];
+    if (showOut) row.push(
+      cells[7], cells[8], cells[9], cells[10],
+      cells[11], cells[12], cells[13], cells[14],
+      cells[15], cells[16], cells[17], cells[18]
+    );
+    if (showCsgn) row.push(
+      cells[19], cells[20], cells[21], cells[22],
+      cells[23], cells[24], cells[25], cells[26],
+      cells[27], cells[28], cells[29], cells[30]
+    );
+    return row;
+  }
+}
+
 async function exportToExcelJS() {
   if (!rowsData.length) {
     alert("Tiada data untuk dieksport.");
@@ -1344,27 +1394,9 @@ async function exportToExcelJS() {
   status.textContent = "Menyediakan fail...";
   status.classList.remove("ok", "err");
 
-  const headers = fileType === "RA4A"
-    ? [
-        "#","Jenis","Dept Code","Department Name","Brand Description","Short SKU","Description",
-        "Actual Cost","Actual Retail","Actual MarkOn%",
-        "RI Cost","RI Retail","RI MarkOn%",
-        "Adj Cost","Adj Retail","Adj MarkOn%",
-        "Var Cost","Var Retail","Var MarkOn%",
-        "Csgn Actual Cost","Csgn Actual Retail","Csgn Actual MarkOn%",
-        "Csgn RI Cost","Csgn RI Retail","Csgn RI MarkOn%",
-        "Csgn Adj Cost","Csgn Adj Retail","Csgn Adj MarkOn%",
-        "Csgn Var Cost","Csgn Var Retail","Csgn Var MarkOn%"
-      ]
-    : [
-        "#","Jenis","Dept Code","Department Name","Brand Description","Short SKU","Description",
-        "Actual Qty","Actual Cost","Actual Retail","Actual MarkOn%",
-        "RI Qty","RI Cost","RI Retail","RI MarkOn%",
-        "Var Qty","Var Cost","Var Retail","Var MarkOn%",
-        "Csgn Qty","Csgn Cost","Csgn Retail","Csgn MarkOn%",
-        "Csgn RI Qty","Csgn RI Cost","Csgn RI Retail","Csgn RI MarkOn%",
-        "Csgn Var Qty","Csgn Var Cost","Csgn Var Retail","Csgn Var MarkOn%"
-      ];
+  const headers = getSelectedHeaders();
+  const showCsgn = (currentView === "csgnmnt" || currentView === "both");
+  const showOut  = (currentView === "outright" || currentView === "both");
 
   const headerFillMap = {
     "all":   "FF1F4E78",
@@ -1395,7 +1427,7 @@ async function exportToExcelJS() {
     });
 
     rows.forEach(r => {
-      const row = ws.addRow(r.cells);
+      const row = ws.addRow(getSelectedRow(r.cells));
 
       let rowFill = null;
       if (r.jenis === "TOTAL-LABEL") rowFill = "FFFFE082";
@@ -1481,6 +1513,7 @@ async function exportToExcelJS() {
 
     ws.addRow(["Skop", scopeLabel]).font = { bold: true };
     ws.addRow(["Jenis Fail", fileType]).font = { bold: true };
+    ws.addRow(["Tunjuk", currentView]).font = { bold: true };
     ws.addRow([]);
 
     const headerRow = ws.addRow(["Metrik", "Nilai"]);
@@ -1595,10 +1628,10 @@ async function exportToExcelJS() {
     status.textContent = `Memuat turun ${fileName}...`;
 
     deptIndex++;
-    setTimeout(exportNextDept, 500);
+    setTimeout(exportNextDept, 300);
   }
 
-  setTimeout(exportNextDept, 500);
+  setTimeout(exportNextDept, 300);
 }
 
 document.getElementById("exportBtn").addEventListener("click", exportToExcelJS);
