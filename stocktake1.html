@@ -1574,11 +1574,14 @@ async function exportToExcelJS() {
   }
 
   const byDept = new Map();
-  rowsData.forEach(r => {
-    const key = (r.cells[COL.deptCode] || "") + " " + (r.cells[COL.deptName] || "");
-    if (!byDept.has(key)) byDept.set(key, []);
-    byDept.get(key).push(r);
-  });
+rowsData.forEach(r => {
+  const deptCode = (r.cells[COL.deptCode] || "").trim();
+  const deptName = (r.cells[COL.deptName] || "").trim();
+  if (!deptCode && !deptName) return;  // ← TAMBAH INI
+  const key = deptCode + " " + deptName;
+  if (!byDept.has(key)) byDept.set(key, []);
+  byDept.get(key).push(r);
+});
   byDept.forEach((rows, key) => {
     buildWorksheet(wbAll, ensureSheetName(wbAll, "DEPT " + key), rows, "dept");
   });
