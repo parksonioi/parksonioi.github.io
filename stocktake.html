@@ -239,7 +239,6 @@
 
   .file-label input { display: none; }
 
-  /* URL input */
   .url-wrap {
     display: flex;
     align-items: center;
@@ -272,7 +271,6 @@
     opacity: 0.7;
   }
 
-  /* Select */
   .select-wrap {
     position: relative;
     display: inline-flex;
@@ -459,10 +457,10 @@
   }
 
   tr.row-dept-total td {
-    background: linear-gradient(90deg, rgba(107, 31, 42, 0.10) 0%, rgba(107, 31, 42, 0.04) 100%);
+    background: linear-gradient(90deg, rgba(201, 162, 39, 0.18) 0%, rgba(201, 162, 39, 0.08) 100%);
     font-weight: 700;
     color: var(--burgundy-dark);
-    border-left: 3px solid var(--burgundy);
+    border-left: 3px solid var(--gold);
   }
 
   tr.row-grandtotal td {
@@ -595,6 +593,10 @@
       <div class="summary-label">Jumlah Var Retail (RM)</div>
       <div class="summary-value" id="sumVarRetail">0.00</div>
     </div>
+    <div class="summary-card">
+      <div class="summary-label">Semakan Total</div>
+      <div class="summary-value" id="sumCheck">-</div>
+    </div>
   </div>
 
   <div class="table-shell">
@@ -666,14 +668,22 @@ function classifyLine(line) {
   const s = line.trim();
   if (!s) return "empty";
 
+  if (/^MarkOn%/.test(s) || /^Variance/.test(s)) return "ignore";
+  if (/^(Cost|Retail|MarkOn|\(RM\)|%|\s)+$/i.test(s)) return "ignore";
+  if (/^Cost\s+Retail\s+MarkOn/i.test(s)) return "ignore";
+  if (/^Cost\s+\(RM\)\s+Retail/i.test(s)) return "ignore";
+  if (/^\(RM\)\s+\(RM\)\s+%/i.test(s)) return "ignore";
+
   if (/Department\s+Total/i.test(s)) return "dept-total-label";
   if (/Division\s+Total/i.test(s)) return "division-total-label";
   if (/Store\s+Total/i.test(s)) return "store-total-label";
   if (/Company\s+Total/i.test(s)) return "company-total-label";
   if (/^GRAND\s+TOTAL/i.test(s)) return "grandtotal";
 
-  if (/^Outr(?:ight|gt)\s*:/i.test(s)) return "outright";
-  if (/^Csgnmnt\s*:/i.test(s)) return "csgnmnt";
+  // Outright tanpa ":" ? tetap "outright"
+if (/^Outr(?:ight|gt)\b/i.test(s)) return "outright";
+  // Csgnmnt tanpa ":" ? ignore (exclude)
+if (/^Csgnmnt\b/i.test(s)) return "ignore";
 
   if (/(?<![A-Za-z0-9])TOTAL\s*:?\s*$/i.test(s)) return "total-label";
 
@@ -691,6 +701,10 @@ function classifyLine(line) {
       /^Code\s+<----/i.test(s) ||
       /^Qty\s+Cost\s+\(RM\)/i.test(s) ||
       /^Adj Month/i.test(s)) return "ignore";
+
+  if (!/\b\d{8}\b/.test(s) && /[A-Za-z]{3,}/.test(s)) {
+    return "total-label";
+  }
 
   return "unknown";
 }
@@ -831,6 +845,9 @@ function buildTableHead() {
    Tambah baris
    ========================================================= */
 function addRow(obj, rowClass) {
+  if (currentView === "outright" && obj.hasCsgnmnt && !obj.hasOutright) return;
+  if (currentView === "csgnmnt" && obj.hasOutright && !obj.hasCsgnmnt) return;
+
   const tbody = document.querySelector("#outTable tbody");
   const tr = document.createElement("tr");
   if (rowClass) tr.className = rowClass;
@@ -866,19 +883,13 @@ function addRow(obj, rowClass) {
     const td = document.createElement("td");
     td.textContent = (c === undefined || c === null) ? "" : c;
     if (typeof c === "number" && c < 0) td.classList.add("neg");
-    // Tandakan kelas out-col / csgn-col
-    if (fileType === "RA4A") {
-      if (i >= 7 && i <= 18) td.classList.add("out-col");
-      if (i >= 19 && i <= 30) td.classList.add("csgn-col");
-    } else {
-      if (i >= 7 && i <= 18) td.classList.add("out-col");
-      if (i >= 19 && i <= 30) td.classList.add("csgn-col");
-    }
+    if (i >= 7 && i <= 18) td.classList.add("out-col");
+    if (i >= 19 && i <= 30) td.classList.add("csgn-col");
     tr.appendChild(td);
   });
   tbody.appendChild(tr);
 
-  rowsData.push({ jenis: obj.jenis, cells });
+  rowsData.push({ jenis: obj.jenis, cells, hasOutright: obj.hasOutright, hasCsgnmnt: obj.hasCsgnmnt });
 }
 
 /* =========================================================
@@ -923,6 +934,8 @@ function processLines(lines) {
   function flushSku() {
     if (!currentSku) return;
     rowCounter++;
+    const hasOutright = currentSku.gotOutright || currentSku.out.nums.some(n => n !== "" && n !== undefined && n !== 0);
+    const hasCsgnmnt  = currentSku.gotCsgnmnt  || currentSku.csgn.nums.some(n => n !== "" && n !== undefined && n !== 0);
 
     if (fileType === "RA4A") {
       addRow({
@@ -936,7 +949,8 @@ function processLines(lines) {
         csgnActualCost: currentSku.csgn.nums[0], csgnActualRetail: currentSku.csgn.nums[1], csgnActualMarkOn: currentSku.csgn.nums[2],
         csgnRiCost: currentSku.csgn.nums[3], csgnRiRetail: currentSku.csgn.nums[4], csgnRiMarkOn: currentSku.csgn.nums[5],
         csgnAdjCost: currentSku.csgn.nums[6], csgnAdjRetail: currentSku.csgn.nums[7], csgnAdjMarkOn: currentSku.csgn.nums[8],
-        csgnVarCost: currentSku.csgn.nums[9], csgnVarRetail: currentSku.csgn.nums[10], csgnVarMarkOn: currentSku.csgn.nums[11]
+        csgnVarCost: currentSku.csgn.nums[9], csgnVarRetail: currentSku.csgn.nums[10], csgnVarMarkOn: currentSku.csgn.nums[11],
+        hasOutright, hasCsgnmnt
       }, "row-header");
     } else {
       addRow({
@@ -948,10 +962,10 @@ function processLines(lines) {
         varQty: currentSku.out.nums[8], varCost: currentSku.out.nums[9], varRetail: currentSku.out.nums[10], varMarkOn: currentSku.out.nums[11],
         csgnQty: currentSku.csgn.nums[0], csgnCost: currentSku.csgn.nums[1], csgnRetail: currentSku.csgn.nums[2], csgnMarkOn: currentSku.csgn.nums[3],
         csgnRiQty: currentSku.csgn.nums[4], csgnRiCost: currentSku.csgn.nums[5], csgnRiRetail: currentSku.csgn.nums[6], csgnRiMarkOn: currentSku.csgn.nums[7],
-        csgnVarQty: currentSku.csgn.nums[8], csgnVarCost: currentSku.csgn.nums[9], csgnVarRetail: currentSku.csgn.nums[10], csgnVarMarkOn: currentSku.csgn.nums[11]
+        csgnVarQty: currentSku.csgn.nums[8], csgnVarCost: currentSku.csgn.nums[9], csgnVarRetail: currentSku.csgn.nums[10], csgnVarMarkOn: currentSku.csgn.nums[11],
+        hasOutright, hasCsgnmnt
       }, "row-header");
     }
-
     lastSku = currentSku;
     currentSku = null;
   }
@@ -959,11 +973,30 @@ function processLines(lines) {
   function flushTotal() {
     if (!currentTotal) return;
     rowCounter++;
+    const hasOutright = currentTotal.gotOutright || currentTotal.out.nums.some(n => n !== "" && n !== undefined && n !== 0);
+    const hasCsgnmnt  = currentTotal.gotCsgnmnt  || currentTotal.csgn.nums.some(n => n !== "" && n !== undefined && n !== 0);
+
+    let deptCode = currentTotal.deptCode || "";
+    let deptName = currentTotal.deptName || "";
+    if (!deptCode && !deptName && lastSku) {
+      deptCode = lastSku.deptCode || "";
+      deptName = lastSku.deptName || "";
+    }
+    if (!deptCode && !deptName) {
+      for (let i = rowsData.length - 1; i >= 0; i--) {
+        const c = rowsData[i].cells;
+        if (c[COL.deptCode] || c[COL.deptName]) {
+          deptCode = c[COL.deptCode] || "";
+          deptName = c[COL.deptName] || "";
+          break;
+        }
+      }
+    }
 
     if (fileType === "RA4A") {
       addRow({
         no: rowCounter, jenis: "TOTAL-LABEL",
-        deptCode: lastSku ? lastSku.deptCode : "", deptName: lastSku ? lastSku.deptName : "",
+        deptCode: deptCode, deptName: deptName,
         brand: currentTotal.name, sku: "", desc: currentTotal.name,
         actualCost: currentTotal.out.nums[0], actualRetail: currentTotal.out.nums[1], actualMarkOn: currentTotal.out.nums[2],
         riCost: currentTotal.out.nums[3], riRetail: currentTotal.out.nums[4], riMarkOn: currentTotal.out.nums[5],
@@ -972,19 +1005,21 @@ function processLines(lines) {
         csgnActualCost: currentTotal.csgn.nums[0], csgnActualRetail: currentTotal.csgn.nums[1], csgnActualMarkOn: currentTotal.csgn.nums[2],
         csgnRiCost: currentTotal.csgn.nums[3], csgnRiRetail: currentTotal.csgn.nums[4], csgnRiMarkOn: currentTotal.csgn.nums[5],
         csgnAdjCost: currentTotal.csgn.nums[6], csgnAdjRetail: currentTotal.csgn.nums[7], csgnAdjMarkOn: currentTotal.csgn.nums[8],
-        csgnVarCost: currentTotal.csgn.nums[9], csgnVarRetail: currentTotal.csgn.nums[10], csgnVarMarkOn: currentTotal.csgn.nums[11]
+        csgnVarCost: currentTotal.csgn.nums[9], csgnVarRetail: currentTotal.csgn.nums[10], csgnVarMarkOn: currentTotal.csgn.nums[11],
+        hasOutright, hasCsgnmnt
       }, "row-total-label");
     } else {
       addRow({
         no: rowCounter, jenis: "TOTAL-LABEL",
-        deptCode: lastSku ? lastSku.deptCode : "", deptName: lastSku ? lastSku.deptName : "",
+        deptCode: deptCode, deptName: deptName,
         brand: currentTotal.name, sku: "", desc: currentTotal.name,
         actualQty: currentTotal.out.nums[0], actualCost: currentTotal.out.nums[1], actualRetail: currentTotal.out.nums[2], actualMarkOn: currentTotal.out.nums[3],
         riQty: currentTotal.out.nums[4], riCost: currentTotal.out.nums[5], riRetail: currentTotal.out.nums[6], riMarkOn: currentTotal.out.nums[7],
         varQty: currentTotal.out.nums[8], varCost: currentTotal.out.nums[9], varRetail: currentTotal.out.nums[10], varMarkOn: currentTotal.out.nums[11],
         csgnQty: currentTotal.csgn.nums[0], csgnCost: currentTotal.csgn.nums[1], csgnRetail: currentTotal.csgn.nums[2], csgnMarkOn: currentTotal.csgn.nums[3],
         csgnRiQty: currentTotal.csgn.nums[4], csgnRiCost: currentTotal.csgn.nums[5], csgnRiRetail: currentTotal.csgn.nums[6], csgnRiMarkOn: currentTotal.csgn.nums[7],
-        csgnVarQty: currentTotal.csgn.nums[8], csgnVarCost: currentTotal.csgn.nums[9], csgnVarRetail: currentTotal.csgn.nums[10], csgnVarMarkOn: currentTotal.csgn.nums[11]
+        csgnVarQty: currentTotal.csgn.nums[8], csgnVarCost: currentTotal.csgn.nums[9], csgnVarRetail: currentTotal.csgn.nums[10], csgnVarMarkOn: currentTotal.csgn.nums[11],
+        hasOutright, hasCsgnmnt
       }, "row-total-label");
     }
     currentTotal = null;
@@ -995,6 +1030,8 @@ function processLines(lines) {
     rowCounter++;
     const o = map9(group.out.nums);
     const c = map9(group.csgn.nums);
+    const hasOutright = group.gotOutright || group.out.nums.some(n => n !== "" && n !== undefined && n !== 0);
+    const hasCsgnmnt  = group.gotCsgnmnt  || group.csgn.nums.some(n => n !== "" && n !== undefined && n !== 0);
 
     if (fileType === "RA4A") {
       addRow({
@@ -1008,7 +1045,8 @@ function processLines(lines) {
         csgnActualCost: c.actualCost, csgnActualRetail: c.actualRetail, csgnActualMarkOn: c.actualMarkOn,
         csgnRiCost: c.riCost, csgnRiRetail: c.riRetail, csgnRiMarkOn: c.riMarkOn,
         csgnAdjCost: c.adjCost, csgnAdjRetail: c.adjRetail, csgnAdjMarkOn: c.adjMarkOn,
-        csgnVarCost: c.varCost, csgnVarRetail: c.varRetail, csgnVarMarkOn: c.varMarkOn
+        csgnVarCost: c.varCost, csgnVarRetail: c.varRetail, csgnVarMarkOn: c.varMarkOn,
+        hasOutright, hasCsgnmnt
       }, "row-dept-total");
     } else {
       addRow({
@@ -1020,7 +1058,8 @@ function processLines(lines) {
         varQty: o.varQty, varCost: o.varCost, varRetail: o.varRetail, varMarkOn: o.varMarkOn,
         csgnQty: c.actualQty, csgnCost: c.actualCost, csgnRetail: c.actualRetail, csgnMarkOn: c.actualMarkOn,
         csgnRiQty: c.riQty, csgnRiCost: c.riCost, csgnRiRetail: c.riRetail, csgnRiMarkOn: c.riMarkOn,
-        csgnVarQty: c.varQty, csgnVarCost: c.varCost, csgnVarRetail: c.varRetail, csgnVarMarkOn: c.varMarkOn
+        csgnVarQty: c.varQty, csgnVarCost: c.varCost, csgnVarRetail: c.varRetail, csgnVarMarkOn: c.varMarkOn,
+        hasOutright, hasCsgnmnt
       }, "row-dept-total");
     }
   }
@@ -1081,7 +1120,7 @@ function processLines(lines) {
         currentGroupTotal = null;
       }
       rowCounter++;
-      addRow({ no: rowCounter, jenis: "GRAND-TOTAL", rawHeader: line }, "row-grandtotal");
+      addRow({ no: rowCounter, jenis: "GRAND-TOTAL", rawHeader: line, hasOutright: true, hasCsgnmnt: true }, "row-grandtotal");
       return;
     }
 
@@ -1092,10 +1131,18 @@ function processLines(lines) {
         flushTotalGroup(currentGroupTotal, currentGroupTotal.jenis, currentGroupTotal.jenis);
         currentGroupTotal = null;
       }
-      const m = line.match(/^\s*(.+?)\s+TOTAL\s*:?\s*$/i);
-      const totalName = m ? m[1].trim() : "";
+      let totalName = "";
+      const m1 = line.match(/^\s*(.+?)\s+TOTAL\s*:?\s*$/i);
+      if (m1) {
+        totalName = m1[1].trim();
+      } else {
+        totalName = line.trim();
+        totalName = totalName.replace(/\s+(TOT|TOTAL)\s*$/i, "").trim();
+      }
       currentTotal = {
         name: totalName,
+        deptCode: lastSku ? lastSku.deptCode : "",
+        deptName: lastSku ? lastSku.deptName : "",
         rawHeader: line,
         gotOutright: false,
         gotCsgnmnt: false,
@@ -1174,6 +1221,7 @@ function processLines(lines) {
 
   applyView();
   renderSummary();
+  renderValidation();
   setStatus(`Selesai: ${lines.length} baris asal diproses, ${rowsData.length} baris output. [${fileType}]`, "ok");
   document.getElementById("exportBtn").disabled = false;
 }
@@ -1203,6 +1251,8 @@ const COL_RA4A = {
   csgnVarCost: 28, csgnVarRetail: 29, csgnVarMarkOn: 30
 };
 
+let COL = COL_RA04;
+
 function getCOL() {
   return fileType === "RA4A" ? COL_RA4A : COL_RA04;
 }
@@ -1212,20 +1262,20 @@ function isNumeric(v) {
 }
 
 function hasVariance(cells) {
-  const COL = getCOL();
+  const C = getCOL();
   const idx = [];
   if (fileType === "RA4A") {
-    idx.push(COL.varCost, COL.varRetail, COL.varMarkOn,
-             COL.csgnVarCost, COL.csgnVarRetail, COL.csgnVarMarkOn);
+    idx.push(C.varCost, C.varRetail, C.varMarkOn,
+             C.csgnVarCost, C.csgnVarRetail, C.csgnVarMarkOn);
   } else {
-    idx.push(COL.varQty, COL.varCost, COL.varRetail, COL.varMarkOn,
-             COL.csgnVarQty, COL.csgnVarCost, COL.csgnVarRetail, COL.csgnVarMarkOn);
+    idx.push(C.varQty, C.varCost, C.varRetail, C.varMarkOn,
+             C.csgnVarQty, C.csgnVarCost, C.csgnVarRetail, C.csgnVarMarkOn);
   }
   return idx.some(i => isNumeric(cells[i]) && Number(cells[i]) !== 0);
 }
 
 function computeSummary() {
-  const COL = getCOL();
+  const C = getCOL();
   const skuRows = rowsData.filter(r => r.jenis === "SKU");
   const brands = new Set();
   const depts = new Set();
@@ -1235,12 +1285,12 @@ function computeSummary() {
 
   rowsData.forEach(r => {
     const c = r.cells;
-    if (c[COL.brand] && !["Department Total","Division Total","Store Total","Company Total"].includes(c[COL.brand])) {
-      brands.add(c[COL.brand]);
+    if (c[C.brand] && !["Department Total","Division Total","Store Total","Company Total"].includes(c[C.brand])) {
+      brands.add(c[C.brand]);
     }
-    if (c[COL.deptCode]) depts.add(c[COL.deptCode] + " " + c[COL.deptName]);
-    [COL.varCost, COL.csgnVarCost].forEach(i => { if (isNumeric(c[i])) varCost += Number(c[i]); });
-    [COL.varRetail, COL.csgnVarRetail].forEach(i => { if (isNumeric(c[i])) varRetail += Number(c[i]); });
+    if (c[C.deptCode]) depts.add(c[C.deptCode] + " " + c[C.deptName]);
+    [C.varCost, C.csgnVarCost].forEach(i => { if (isNumeric(c[i])) varCost += Number(c[i]); });
+    [C.varRetail, C.csgnVarRetail].forEach(i => { if (isNumeric(c[i])) varRetail += Number(c[i]); });
   });
 
   return {
@@ -1272,6 +1322,138 @@ function renderSummary() {
   });
 }
 
+/* =========================================================
+   Validasi Total — autosum vs dilaporkan
+   ========================================================= */
+function computeAutoSum(rows, cols) {
+  const sums = {};
+  cols.forEach(c => sums[c] = 0);
+  rows.forEach(r => {
+    if (r.jenis !== "SKU") return;
+    cols.forEach(c => {
+      const v = r.cells[c];
+      if (isNumeric(v)) sums[c] += Number(v);
+    });
+  });
+  return sums;
+}
+/* =========================================================
+   Normalize brand � buang (U), ( ), ruang berganda
+   ========================================================= */
+function normalizeBrand(brand) {
+  return (brand || "")
+    .trim()
+    .toUpperCase()
+    .replace(/\(U\)/g, "")
+    .replace(/[()]/g, "")
+    .replace(/\s+/g, " ");
+}
+
+/* =========================================================
+   Validasi Total � autosum vs dilaporkan
+   ========================================================= */
+function validateTotals() {
+  const C = getCOL();
+  const cols = fileType === "RA4A"
+    ? [C.actualCost, C.actualRetail,
+       C.riCost, C.riRetail]
+    : [ C.actualCost, C.actualRetail,
+        C.riCost, C.riRetail];
+
+  const results = [];
+  const TOLERANCE = 1.00;
+  const byBrand = new Map();
+  const byDept = new Map();
+  const allSkus = [];
+
+  // ===== BLOK 1: KUMPUL SKU =====
+  rowsData.forEach(r => {
+    if (r.jenis !== "SKU") return;
+    allSkus.push(r);
+
+    const brand = normalizeBrand(r.cells[C.brand]);
+    const deptCode = (r.cells[C.deptCode] || "").trim();
+    const deptName = (r.cells[C.deptName] || "").trim().toUpperCase();
+    const brandDeptKey = brand + "|" + deptCode + "|" + deptName;
+
+    if (brand) {
+      if (!byBrand.has(brandDeptKey)) byBrand.set(brandDeptKey, []);
+      byBrand.get(brandDeptKey).push(r);
+    }
+
+    const deptKey = deptCode + " " + deptName;
+    if (deptKey.trim()) {
+      if (!byDept.has(deptKey)) byDept.set(deptKey, []);
+      byDept.get(deptKey).push(r);
+    }
+  });
+  // ===== FUNGSI CHECK =====
+  function check(label, jenis, actualRow, skuRows) {
+    const autosum = computeAutoSum(skuRows, cols);
+    const actual = {};
+    cols.forEach(c => actual[c] = isNumeric(actualRow.cells[c]) ? Number(actualRow.cells[c]) : 0);
+    const diffs = cols.map(c => ({
+      col: c,
+      actual: actual[c],
+      autosum: autosum[c],
+      diff: actual[c] - autosum[c],
+      ok: Math.abs(actual[c] - autosum[c]) <= TOLERANCE
+    }));
+if (jenis === "Company Total") {
+  console.log("=== COMPANY TOTAL DEBUG ===");
+  console.log("Label:", label);
+  console.log("Actual:", actual);
+  console.log("Autosum:", autosum);
+  console.log("Actual row cells:", actualRow.cells);
+  console.log("Row #:", actualRow.cells[0]);
+}
+
+    results.push({
+      jenis: jenis,
+      label: label,
+      rowNo: actualRow.cells[0],
+      diffs: diffs,
+      allOk: diffs.every(d => d.ok)
+    });
+  }
+
+  // ===== BLOK 2: SEMAK TOTAL =====
+  rowsData.forEach(r => {
+    if (r.jenis === "TOTAL-LABEL") {
+      const brand = normalizeBrand(r.cells[C.brand]);
+      const deptCode = (r.cells[C.deptCode] || "").trim();
+      const deptName = (r.cells[C.deptName] || "").trim().toUpperCase();
+      const brandDeptKey = brand + "|" + deptCode + "|" + deptName;
+      const skus = byBrand.get(brandDeptKey) || [];
+      check(brand, "TOTAL-LABEL", r, skus);
+    } else if (r.jenis === "Department Total") {
+      const deptCode = (r.cells[C.deptCode] || "").trim();
+      const deptName = (r.cells[C.deptName] || "").trim().toUpperCase();
+      const key = deptCode + " " + deptName;
+      check(key, "Department Total", r, byDept.get(key) || []);
+    } else if (r.jenis === "Division Total") {
+      check("Division", "Division Total", r, allSkus);
+    } else if (r.jenis === "Store Total") {
+      check("Store", "Store Total", r, allSkus);
+    } else if (r.jenis === "Company Total") {
+      check("Company", "Company Total", r, allSkus);
+    } else if (r.jenis === "GRAND-TOTAL") {
+      check("Grand Total", "GRAND-TOTAL", r, allSkus);
+    }
+  });
+
+  return results;
+}
+
+function renderValidation() {
+  const results = validateTotals();
+  const allOk = results.every(r => r.allOk);
+  const failCount = results.filter(r => !r.allOk).length;
+  const el = document.getElementById("sumCheck");
+  if (!el) return;
+  el.textContent = allOk ? "✅ OK" : `❌ ${failCount} gagal`;
+  el.classList.toggle("neg", !allOk);
+}
 /* =========================================================
    Input: fail tempatan
    ========================================================= */
@@ -1406,104 +1588,103 @@ async function exportToExcelJS() {
     "grand": "FF7030A0"
   };
 
+  // ===== BUILD WORKSHEET =====
   function buildWorksheet(wb, sheetName, rows, sheetType) {
-  const ws = wb.addWorksheet(safeSheetName(sheetName));
-  ws.views = [{ state: "frozen", ySplit: 1 }];
+    const ws = wb.addWorksheet(safeSheetName(sheetName));
+    ws.views = [{ state: "frozen", ySplit: 1 }];
 
-  const headerRow = ws.addRow(headers);
-  headerRow.height = 28;
-  const fillColor = headerFillMap[sheetType] || "FF1F4E78";
+    const headerRow = ws.addRow(headers);
+    headerRow.height = 28;
+    const fillColor = headerFillMap[sheetType] || "FF1F4E78";
 
-  headerRow.eachCell(cell => {
-    cell.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 11 };
-    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: fillColor } };
-    cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
-    cell.border = {
-      top: { style: "medium", color: { argb: "FF000000" } },
-      bottom: { style: "medium", color: { argb: "FF000000" } },
-      left: { style: "thin", color: { argb: "FFBFBFBF" } },
-      right: { style: "thin", color: { argb: "FFBFBFBF" } }
-    };
-  });
-
-  rows.forEach((r, idx) => {
-    const rowValues = getSelectedRow(r.cells);
-    rowValues[0] = idx + 1;  // reset # bermula dari 1 untuk setiap sheet
-    const row = ws.addRow(rowValues);
-
-    // Semak: SKU kosong + Description kosong + ada figure
-    const sku = (r.cells[COL.sku] || "").toString().trim();
-    const desc = (r.cells[COL.desc] || "").toString().trim();
-
-    // Semak ada figure (nombor != 0) dalam mana-mana kolum angka
-    const figureIdx = [
-      COL.actualQty, COL.actualCost, COL.actualRetail, COL.actualMarkOn,
-      COL.riQty, COL.riCost, COL.riRetail, COL.riMarkOn,
-      COL.varQty, COL.varCost, COL.varRetail, COL.varMarkOn,
-      COL.csgnQty, COL.csgnCost, COL.csgnRetail, COL.csgnMarkOn,
-      COL.csgnRiQty, COL.csgnRiCost, COL.csgnRiRetail, COL.csgnRiMarkOn,
-      COL.csgnVarQty, COL.csgnVarCost, COL.csgnVarRetail, COL.csgnVarMarkOn
-    ].filter(i => i !== undefined);
-
-    const hasFigure = figureIdx.some(i => isNumeric(r.cells[i]) && Number(r.cells[i]) !== 0);
-
-    // Tentukan warna latar baris
-    let rowFill = null;
-    const jenisLower = (r.jenis || "").toString().trim().toLowerCase();
-
-    if (jenisLower === "total-label" || (!sku && !desc && hasFigure)) {
-      // Baris TOTAL-LABEL (brand total) ATAU baris tiada SKU/Desc tetapi ada figure
-      rowFill = "FFFFE082";  // kuning
-    } else if (jenisLower === "department total" ||
-               jenisLower === "division total" ||
-               jenisLower === "store total" ||
-               jenisLower === "company total") {
-      // Department / Division / Store / Company Total
-      rowFill = "FFFFE082";  // kuning — sama dengan TOTAL-LABEL
-    } else if (jenisLower === "grand-total") {
-      rowFill = "FFC5E1A5";  // hijau
-    }
-
-    row.eachCell({ includeEmpty: true }, (cell) => {
+    headerRow.eachCell(cell => {
+      cell.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 11 };
+      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: fillColor } };
+      cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
       cell.border = {
-        top: { style: "thin", color: { argb: "FFBFBFBF" } },
-        bottom: { style: "thin", color: { argb: "FFBFBFBF" } },
+        top: { style: "medium", color: { argb: "FF000000" } },
+        bottom: { style: "medium", color: { argb: "FF000000" } },
         left: { style: "thin", color: { argb: "FFBFBFBF" } },
         right: { style: "thin", color: { argb: "FFBFBFBF" } }
       };
-      cell.alignment = { vertical: "top", wrapText: false };
-
-      if (rowFill) {
-        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: rowFill } };
-        cell.font = { ...(cell.font || {}), bold: true };
-      }
-
-      if (typeof cell.value === "number") {
-        cell.numFmt = '#,##0.00;-#,##0.00;"-"';
-        if (cell.value < 0) {
-          cell.font = { ...(cell.font || {}), color: { argb: "FFC00000" }, bold: !!rowFill };
-        }
-      }
     });
-  });
 
-  const widths = headers.map((_, i) => {
-    if (i === 0) return 5;
-    if (i === 1) return 12;
-    if (i === 2) return 8;
-    if (i === 3) return 22;
-    if (i === 4) return 26;
-    if (i === 5) return 10;
-    if (i === 6) return 36;
-    return 12;
-  });
-  ws.columns.forEach((col, i) => {
-    col.width = widths[i] || 12;
-  });
+    let rowNum = 1;
+    rows.forEach((r) => {
+      if (currentView === "outright" && r.hasCsgnmnt && !r.hasOutright) return;
+      if (currentView === "csgnmnt" && r.hasOutright && !r.hasCsgnmnt) return;
 
-  return ws;
-}
+      const rowValues = getSelectedRow(r.cells);
+      rowValues[0] = rowNum++;
+      const row = ws.addRow(rowValues);
 
+      const sku = (r.cells[COL.sku] || "").toString().trim();
+      const desc = (r.cells[COL.desc] || "").toString().trim();
+      const figureIdx = [
+        COL.actualQty, COL.actualCost, COL.actualRetail, COL.actualMarkOn,
+        COL.riQty, COL.riCost, COL.riRetail, COL.riMarkOn,
+        COL.varQty, COL.varCost, COL.varRetail, COL.varMarkOn,
+        COL.csgnQty, COL.csgnCost, COL.csgnRetail, COL.csgnMarkOn,
+        COL.csgnRiQty, COL.csgnRiCost, COL.csgnRiRetail, COL.csgnRiMarkOn,
+        COL.csgnVarQty, COL.csgnVarCost, COL.csgnVarRetail, COL.csgnVarMarkOn
+      ].filter(i => i !== undefined);
+      const hasFigure = figureIdx.some(i => isNumeric(r.cells[i]) && Number(r.cells[i]) !== 0);
+
+      let rowFill = null;
+      const jenisLower = (r.jenis || "").toString().trim().toLowerCase();
+
+      if (jenisLower === "total-label" || (!sku && !desc && hasFigure)) {
+        rowFill = "FFFFE082";
+      } else if (jenisLower === "department total" ||
+                 jenisLower === "division total" ||
+                 jenisLower === "store total" ||
+                 jenisLower === "company total") {
+        rowFill = "FFFFE082";
+      } else if (jenisLower === "grand-total") {
+        rowFill = "FFC5E1A5";
+      }
+
+      row.eachCell({ includeEmpty: true }, (cell) => {
+        cell.border = {
+          top: { style: "thin", color: { argb: "FFBFBFBF" } },
+          bottom: { style: "thin", color: { argb: "FFBFBFBF" } },
+          left: { style: "thin", color: { argb: "FFBFBFBF" } },
+          right: { style: "thin", color: { argb: "FFBFBFBF" } }
+        };
+        cell.alignment = { vertical: "top", wrapText: false };
+
+        if (rowFill) {
+          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: rowFill } };
+          cell.font = { ...(cell.font || {}), bold: true };
+        }
+
+        if (typeof cell.value === "number") {
+          cell.numFmt = '#,##0.00;-#,##0.00;"-"';
+          if (cell.value < 0) {
+            cell.font = { ...(cell.font || {}), color: { argb: "FFC00000" }, bold: !!rowFill };
+          }
+        }
+      });
+    });
+
+    const widths = headers.map((_, i) => {
+      if (i === 0) return 5;
+      if (i === 1) return 12;
+      if (i === 2) return 8;
+      if (i === 3) return 22;
+      if (i === 4) return 26;
+      if (i === 5) return 10;
+      if (i === 6) return 36;
+      return 12;
+    });
+    ws.columns.forEach((col, i) => {
+      col.width = widths[i] || 12;
+    });
+
+    return ws;
+  }
+
+  // ===== ENSURE UNIQUE SHEET NAME =====
   function ensureSheetName(wb, name) {
     let base = safeSheetName(name);
     let final = base;
@@ -1515,6 +1696,7 @@ async function exportToExcelJS() {
     return final;
   }
 
+  // ===== SUMMARY SHEET =====
   function buildSummarySheet(wb, scopeLabel, rows) {
     const ws = wb.addWorksheet("Summary");
     const skuRows = rows.filter(r => r.jenis === "SKU");
@@ -1522,19 +1704,19 @@ async function exportToExcelJS() {
     const brands = new Set();
     const depts = new Set();
     let varCost = 0, varRetail = 0;
-    const COL = getCOL();
+    const C = getCOL();
 
     rows.forEach(r => {
       const c = r.cells;
-      if (c[COL.brand] && !["Department Total","Division Total","Store Total","Company Total"].includes(c[COL.brand])) {
-        brands.add(c[COL.brand]);
+      if (c[C.brand] && !["Department Total","Division Total","Store Total","Company Total"].includes(c[C.brand])) {
+        brands.add(c[C.brand]);
       }
-      if (c[COL.deptCode]) depts.add(c[COL.deptCode] + " " + c[COL.deptName]);
-      [COL.varCost, COL.csgnVarCost].forEach(i => { if (isNumeric(c[i])) varCost += Number(c[i]); });
-      [COL.varRetail, COL.csgnVarRetail].forEach(i => { if (isNumeric(c[i])) varRetail += Number(c[i]); });
+      if (c[C.deptCode]) depts.add(c[C.deptCode] + " " + c[C.deptName]);
+      [C.varCost, C.csgnVarCost].forEach(i => { if (isNumeric(c[i])) varCost += Number(c[i]); });
+      [C.varRetail, C.csgnVarRetail].forEach(i => { if (isNumeric(c[i])) varRetail += Number(c[i]); });
     });
 
-    const titleRow = ws.addRow([`RA ${fileType} Stocktake Report — Summary`]);
+    const titleRow = ws.addRow([`RA ${fileType} Stocktake Report � Summary`]);
     titleRow.font = { bold: true, size: 16, color: { argb: "FF6B1F2A" } };
     ws.mergeCells("A1:B1");
 
@@ -1588,10 +1770,63 @@ async function exportToExcelJS() {
     return ws;
   }
 
-  const COL = getCOL();
+  // ===== VALIDATION SHEET =====
+  function buildValidationSheet(wb) {
+    const ws = wb.addWorksheet("Validation");
+    const results = validateTotals();
 
-  /* ============ FAIL 1: ALL DATA ============ */
+    ws.addRow([`RA ${fileType} Stocktake � Validation Report`]).font = { bold: true, size: 16, color: { argb: "FF6B1F2A" } };
+    ws.mergeCells("A1:D1");
+    ws.addRow(["Jenis", "Label", "Row #", "Status"]).font = { bold: true };
+    ws.addRow([]);
+
+    const headerRow = ws.getRow(3);
+    headerRow.eachCell(cell => {
+      cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
+      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1F4E78" } };
+      cell.alignment = { horizontal: "center" };
+    });
+
+    results.forEach(r => {
+      const row = ws.addRow([
+        r.jenis,
+        r.label,
+        r.rowNo,
+        r.allOk ? "OK" : "GAGAL"
+      ]);
+      if (!r.allOk) {
+        row.eachCell(cell => {
+          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFE0E0" } };
+          cell.font = { color: { argb: "FFC00000" }, bold: true };
+        });
+      } else {
+        row.getCell(4).font = { color: { argb: "FF2E7D32" }, bold: true };
+      }
+
+      r.diffs.forEach(d => {
+        if (!d.ok) {
+          ws.addRow([
+            "",
+            `  Lajur ${d.col}: actual=${d.actual.toFixed(2)}, autosum=${d.autosum.toFixed(2)}, diff=${d.diff.toFixed(2)}`,
+            "",
+            ""
+          ]).getCell(2).font = { color: { argb: "FFC00000" } };
+        }
+      });
+    });
+
+    ws.columns = [{ width: 20 }, { width: 50 }, { width: 10 }, { width: 12 }];
+    return ws;
+  }
+
+  const C = getCOL();
+  const prefix = fileType === "RA4A" ? "BA2023-RA4A-127" : "FYE2026-RA04-127";
+
+  // =========================================================
+  // FAIL 1: ALL DATA
+  // =========================================================
   const wbAll = new ExcelJS.Workbook();
+  buildValidationSheet(wbAll);
   buildSummarySheet(wbAll, "All Data (Semua Dept & Brand)", rowsData);
   buildWorksheet(wbAll, ensureSheetName(wbAll, "All Data"), rowsData, "all");
 
@@ -1601,24 +1836,25 @@ async function exportToExcelJS() {
   }
 
   const byDept = new Map();
-rowsData.forEach(r => {
-  const deptCode = (r.cells[COL.deptCode] || "").trim();
-  const deptName = (r.cells[COL.deptName] || "").trim();
-  if (!deptCode && !deptName) return;  // ← TAMBAH INI
-  const key = deptCode + " " + deptName;
-  if (!byDept.has(key)) byDept.set(key, []);
-  byDept.get(key).push(r);
-});
+  rowsData.forEach(r => {
+    const deptCode = (r.cells[C.deptCode] || "").trim();
+    const deptName = (r.cells[C.deptName] || "").trim();
+    if (!deptCode && !deptName) return;
+    const key = deptCode + " " + deptName;
+    if (!byDept.has(key)) byDept.set(key, []);
+    byDept.get(key).push(r);
+  });
   byDept.forEach((rows, key) => {
     buildWorksheet(wbAll, ensureSheetName(wbAll, "DEPT " + key), rows, "dept");
   });
 
   const bufAll = await wbAll.xlsx.writeBuffer();
-  const prefix = fileType === "RA4A" ? "BA2023-RA4A-127" : "FYE2026-RA04-127";
   saveAs(new Blob([bufAll], { type: "application/octet-stream" }), `${prefix}_AllData.xlsx`);
   status.textContent = "Memuat turun AllData...";
 
-  /* ============ FAIL 2..N: SATU FAIL PER DEPARTMENT ============ */
+  // =========================================================
+  // FAIL 2..N: SATU FAIL PER DEPARTMENT
+  // =========================================================
   let deptIndex = 0;
   const deptKeys = Array.from(byDept.keys());
 
@@ -1643,7 +1879,7 @@ rowsData.forEach(r => {
 
     const byBrand = new Map();
     rows.forEach(r => {
-      const brand = r.cells[COL.brand] || "(NO BRAND)";
+      const brand = r.cells[C.brand] || "(NO BRAND)";
       if (!byBrand.has(brand)) byBrand.set(brand, []);
       byBrand.get(brand).push(r);
     });
@@ -1658,12 +1894,11 @@ rowsData.forEach(r => {
     status.textContent = `Memuat turun ${fileName}...`;
 
     deptIndex++;
-    setTimeout(exportNextDept, 300);
+    setTimeout(exportNextDept, 200);
   }
 
-  setTimeout(exportNextDept, 300);
+  setTimeout(exportNextDept, 200);
 }
-
 document.getElementById("exportBtn").addEventListener("click", exportToExcelJS);
 </script>
 
