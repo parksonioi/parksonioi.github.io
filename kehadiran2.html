@@ -356,7 +356,7 @@ body{
   .header h3{color:#c9a227}
 
   .info-grid-3{
-    display:auto 4fr auto 2fr auto 2fr;
+    display:flex;
     flex-wrap:nowrap;
     align-items:center;
     gap:4px;
@@ -369,7 +369,9 @@ body{
     font-size:9px;
   }
   .info-grid-3 .line{
-    flex:1 1 auto;
+    .info-grid-3 .line-name{flex:3 1 0}
+    .info-grid-3 .line-dept{flex:1 1 0}
+    .info-grid-3 .line-brand{flex:1 1 0}
     min-width:0;
     height:12px;
     font-size:10px;
@@ -461,10 +463,10 @@ body{
       <h3>MONTHLY BRIEFING ATTENDANCE AND GROOMING CHECKLIST</h3>
     </div>
     <div class="info-grid-3">
-      <div class="label">NAME:</div><div class="line"></div>
-      <div class="label">DEPT:</div><div class="line"></div>
-      <div class="label">BRAND:</div><div class="line"></div>
-    </div>
+  <div class="label">NAME:</div><div class="line line-name"></div>
+  <div class="label">DEPT:</div><div class="line line-dept"></div>
+  <div class="label">BRAND:</div><div class="line line-brand"></div>
+</div>
     <div class="calendar-wrapper">
       <div class="watermark">PARKSON</div>
       <div class="grid-container" id="grid1"></div>
