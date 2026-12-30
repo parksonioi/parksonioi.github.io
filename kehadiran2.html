@@ -302,42 +302,65 @@ body{
 .col-saturday {background:#e8f0fb !important}
 .col-sunday   {background:#fbe9ea !important}
 
-/* ===== PRINT (A4 PORTRAIT) ===== */
+/* ===== PRINT (A4 PORTRAIT) — CROSS-BROWSER ===== */
 @media print{
-  @page{size:A4 portrait;margin:0}
+  @page{
+    size: 210mm 297mm;
+    margin: 0;
+  }
   html,body{
-    width:210mm;
-    height:297mm;
-    margin:0;
-    padding:2mm 4mm;
-    background:#fff;
-    -webkit-print-color-adjust:exact;
-    print-color-adjust:exact;
+    width: 210mm;
+    min-height: 297mm;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    color-adjust: exact;
+    overflow: hidden;
   }
   .controls{display:none}
+  .print-tip{display:none}
+
   .page-container{
-    padding:0;
-    margin:0;
-    box-shadow:none;
-    border-radius:0;
-    width:100%;
-    max-width:100%;
-    background:#fff;
+    width: 210mm;
+    height: 297mm;
+    padding: 4mm 6mm;
+    margin: 0;
+    box-shadow: none;
+    border-radius: 0;
+    overflow: hidden;
+    background: #fff;
   }
+
   .form-wrapper{
-    height:144mm;
-    display:flex;
-    flex-direction:column;
-    page-break-inside:avoid;
-    margin-bottom:0;
+    height: 140mm;
+    display: flex;
+    flex-direction: column;
+    page-break-inside: avoid;
+    margin-bottom: 0;
   }
+
+  .cut-line{
+    height: 4mm;
+    margin: 0;
+    padding: 0;
+    border-bottom: 1px dashed #6b1f2a;
+    font-size: 0;
+  }
+  .cut-line span{display:none}
+
   .header{height:8mm;margin:0}
   .header h2{color:#6b1f2a}
   .header h3{color:#c9a227}
+
   .info-grid-3{height:9mm;margin:0 0 1mm 0}
   .info-grid-3 .label{color:#6b1f2a}
+
   .top-right-info{top:0;right:15px;font-size:11px;color:#6b1f2a}
+
   .calendar-wrapper{flex-grow:1}
+
   .grid-container{
     flex-grow:1;
     display:grid;
@@ -347,6 +370,7 @@ body{
     border-color:#6b1f2a;
     border-radius:0;
   }
+
   .day-header{
     height:24px;
     padding:0;
@@ -355,6 +379,7 @@ body{
   }
   .day-title{font-size:10px}
   .day-subtitle{font-size:7px;margin-top:0;line-height:1;color:#e3c25a}
+
   .day-cell{min-height:0;height:100%;border-color:rgba(107,31,42,.35)}
   .day-number{
     font-size:10px;
@@ -365,17 +390,12 @@ body{
     background:#f5ecd7;
     color:#6b1f2a;
   }
+
   .col-monday{background:#fff4d6 !important}
   .col-saturday{background:#e8f0fb !important}
   .col-sunday{background:#fbe9ea !important}
-  .cut-line{
-    margin:.5mm 0;
-    padding:0;
-    height:3mm;
-    border-bottom:1px dashed #6b1f2a;
-  }
-  .cut-line span{display:none}
-  .watermark{color:#6b1f2a}
+
+  .watermark{color:#6b1f2a;opacity:.045}
 }
 
 /* ===== RESPONSIVE (SKRIN KECIL) ===== */
