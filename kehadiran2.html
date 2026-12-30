@@ -355,8 +355,25 @@ body{
   .header h2{color:#6b1f2a}
   .header h3{color:#c9a227}
 
-  /*.info-grid-3{height:9mm;margin:0 0 1mm 0}*/
-  .info-grid-3 .label{color:#6b1f2a}
+  .info-grid-3{
+    display:flex;
+    flex-wrap:nowrap;
+    align-items:center;
+    gap:4px;
+    font-size:9px;
+    margin:0 0 1mm 0;
+    width:100%;
+  }
+  .info-grid-3 .label{
+    flex:0 0 auto;
+    font-size:9px;
+  }
+  .info-grid-3 .line{
+    flex:1 1 auto;
+    min-width:0;
+    height:12px;
+    font-size:10px;
+  }
 
   .top-right-info{top:0;right:15px;font-size:11px;color:#6b1f2a}
 
