@@ -192,29 +192,29 @@ body{
   letter-spacing:.3px;
 }
 
-/* ===== INFO GRID (NAME / DEPT / BRAND) ===== */
-/* ===== INFO GRID (NAME / DEPT / BRAND) ===== */
 .info-grid-3{
   display:grid;
-  grid-template-columns:auto 60mm auto 35mm auto 35mm;
-  gap:4px 8px;
-  margin-bottom:4px;
+  grid-template-columns:auto 3fr auto 2fr auto 2fr;  /* 4fr → 3fr */
+  gap:3px 6px;                                        /* 4px 8px → 3px 6px */
+  margin-bottom:2px;                                  /* 4px → 2px */
   font-size:10px;
   font-weight:700;
   align-items:center;
   color:var(--burgundy);
+  max-width:100%;                                      /* ← tambah */
+  margin-left:auto;                                   /* ← center */
+  margin-right:auto;                                  /* ← center */
 }
-.info-grid-3 .label{white-space:nowrap}
 .info-grid-3 .line{
   border-bottom:1px solid rgba(107,31,42,.55);
-  height:15px;
+  height:12px;                                        /* 15px → 12px */
   display:flex;
   align-items:flex-end;
-  padding-left:4px;
+  padding-left:2px;                                   /* 4px → 2px */
   font-weight:normal;
   overflow:hidden;
   white-space:nowrap;
-  font-size:12px;
+  font-size:11px;                                     /* 12px → 11px */
   color:var(--ink);
 }
 
