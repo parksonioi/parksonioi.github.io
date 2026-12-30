@@ -528,10 +528,24 @@ body{
     monthSelect.appendChild(opt);
   });
 
-  /* ===== SET DEFAULT ===== */
-  const today = new Date();
-  monthSelect.value = today.getMonth();
-  yearInput.value   = today.getFullYear();
+  /* ===== SET DEFAULT (auto next month jika ≥ 25hb) ===== */
+const today = new Date();
+const dayOfMonth = today.getDate();   // 1-31
+
+let defaultMonth = today.getMonth();
+let defaultYear  = today.getFullYear();
+
+if (dayOfMonth >= 25){
+  // Papar bulan depan
+  defaultMonth = defaultMonth + 1;
+  if (defaultMonth > 11){
+    defaultMonth = 0;
+    defaultYear  = defaultYear + 1;
+  }
+}
+
+monthSelect.value = defaultMonth;
+yearInput.value   = defaultYear;
 
   /* ===== GENERATE KALENDAR ===== */
   function generateCalendar(){
