@@ -4,289 +4,193 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Attendance Checklist</title>
-<link rel="stylesheet" href="/info-box.css">
-<script src="/notes.js" defer></script>
 <style>
-/* ===== BASE ===== */
-*{box-sizing:border-box}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --burgundy:#6b1f2a;--burgundy-dark:#4e141d;--burgundy-light:#8a2b38;
+  --gold:#c9a227;--gold-light:#e3c25a;--gold-soft:#f5ecd7;
+  --bg:#f6f2ec;--card:#fffdf9;--ink:#2b1d1f;--muted:#8a7a7c;
+  --radius:14px;--radius-sm:10px;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.04),0 2px 8px rgba(0,0,0,.04);
+  --shadow-md:0 4px 14px rgba(0,0,0,.08);
+}
+html{-webkit-text-size-adjust:100%}
 body{
-  font-family:Arial,Helvetica,sans-serif;
-  margin:20px;
-  background:#f4f4f4;
-  color:#111;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  margin:0;padding:16px;background:var(--bg);color:var(--ink);
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
 }
-
-/* ===== CONTROLS BAR ===== */
 .controls{
-  margin-bottom:20px;
-  padding:15px;
-  background:#fff;
-  border:1px solid #ccc;
-  border-radius:5px;
-  text-align:center;
-  position:sticky;
-  top:0;
-  z-index:100;
+  max-width:210mm;margin:0 auto 16px;padding:14px 16px;
+  background:rgba(255,253,249,.82);-webkit-backdrop-filter:saturate(180%) blur(20px);
+  backdrop-filter:saturate(180%) blur(20px);border:1px solid rgba(107,31,42,.10);
+  border-radius:var(--radius);box-shadow:var(--shadow-sm);position:sticky;top:12px;z-index:100;
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;
 }
-.controls label{font-weight:bold}
-.controls select,
-.controls input{
-  padding:5px;
-  margin-right:15px;
-  font-size:14px;
+.controls label{font-weight:600;font-size:13px;color:var(--burgundy);letter-spacing:.2px}
+.controls select,.controls input{
+  -webkit-appearance:none;appearance:none;padding:9px 12px;font-size:14px;font-family:inherit;
+  color:var(--ink);background:var(--card);border:1px solid rgba(107,31,42,.18);
+  border-radius:var(--radius-sm);box-shadow:inset 0 1px 2px rgba(0,0,0,.03);
+  transition:border-color .2s ease,box-shadow .2s ease;
 }
+.controls select{
+  padding-right:30px;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path fill='%236b1f2a' d='M6 8.5L1.5 4h9z'/></svg>");
+  background-repeat:no-repeat;background-position:right 10px center;
+}
+.controls select:focus,.controls input:focus{
+  outline:none;border-color:var(--burgundy-light);box-shadow:0 0 0 3px rgba(107,31,42,.12);
+}
+.controls input[type=number]{width:88px}
 .controls button{
-  padding:6px 15px;
-  font-weight:bold;
-  cursor:pointer;
-  background:#4CAF50;
-  color:#fff;
-  border:none;
-  border-radius:3px;
+  -webkit-appearance:none;appearance:none;padding:10px 20px;font-size:14px;font-weight:700;
+  font-family:inherit;letter-spacing:.3px;cursor:pointer;color:#fff;
+  background:linear-gradient(180deg,var(--burgundy-light),var(--burgundy));
+  border:none;border-radius:var(--radius-sm);box-shadow:0 2px 6px rgba(107,31,42,.25),inset 0 1px 0 rgba(255,255,255,.18);
+  transition:transform .12s ease,box-shadow .2s ease,filter .2s ease;
 }
-.controls button:hover{background:#45a049}
-
-/* ===== PAGE CONTAINER ===== */
+.controls button:hover{filter:brightness(1.06)}
+.controls button:active{transform:scale(.97);box-shadow:0 1px 3px rgba(107,31,42,.25)}
+.controls button:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(201,162,39,.45)}
+.print-tip{
+  flex-basis:100%;text-align:center;margin-top:2px;padding:8px 12px;background:var(--gold-soft);
+  border:1px solid rgba(201,162,39,.35);border-radius:var(--radius-sm);font-size:12px;
+  color:#5c4a1a;line-height:1.4;
+}
+.print-tip b{color:var(--burgundy)}
 .page-container{
-  max-width:210mm;
-  margin:0 auto;
-  background:#fff;
-  padding:10mm;
-  box-shadow:0 0 10px rgba(0,0,0,0.2);
+  max-width:210mm;margin:0 auto;background:var(--card);padding:10mm;
+  border-radius:var(--radius);box-shadow:var(--shadow-md);
 }
-
-/* ===== FORM WRAPPER ===== */
-.form-wrapper{
-  margin-bottom:10mm;
-  position:relative;
-}
-
-/* ===== CUT LINE ===== */
+.form-wrapper{margin-bottom:10mm;position:relative}
 .cut-line{
-  text-align:center;
-  border-bottom:2px dashed #999;
-  margin:5mm 0;
-  font-size:10px;
-  color:#666;
-  position:relative;
+  text-align:center;border-bottom:2px dashed rgba(107,31,42,.35);margin:5mm 0;
+  font-size:10px;color:var(--burgundy);position:relative;
 }
 .cut-line span{
-  position:relative;
-  top:8px;
-  background:#fff;
-  padding:0 10px;
+  position:relative;top:8px;background:var(--card);padding:0 10px;
+  font-weight:600;letter-spacing:.5px;
 }
-
-/* ===== HEADER ===== */
-.header{text-align:center;margin-bottom:4px}
-.header h2{
-  margin:0;
-  font-size:15px;
-  font-weight:900;
-  letter-spacing:.3px;
-}
-.header h3{
-  margin:1px 0 0 0;
-  font-size:10px;
-  font-weight:bold;
-}
-
-/* ===== TOP-RIGHT MONTH/YEAR ===== */
+.header{text-align:center;margin-bottom:6px}
+.header h2{margin:0;font-size:15px;font-weight:800;letter-spacing:.4px;color:var(--burgundy)}
+.header h3{margin:2px 0 0;font-size:10px;font-weight:700;letter-spacing:.3px;color:var(--gold)}
+/* Bulan dan tahun di penjuru kanan atas */
 .top-right-info{
-  position:absolute;
-  top:0;
-  right:20px;
-  font-size:12px;
-  font-weight:bold;
-  text-align:right;
-  white-space:nowrap;
+  position:absolute;top:0;right:20px;font-size:16px;font-weight:800;
+  text-align:right;white-space:nowrap;color:var(--burgundy);letter-spacing:.5px;
 }
-
-/* ===== INFO GRID (NAME / DEPT / BRAND) ===== */
 .info-grid-3{
-  display:grid;
-  grid-template-columns:auto 4fr auto 2fr auto 2fr;
-  gap:4px 8px;
-  margin-bottom:4px;
-  font-size:10px;
-  font-weight:bold;
-  align-items:center;
+  display:grid;grid-template-columns:auto 3fr auto 2fr auto 2fr;gap:3px 6px;
+  margin-bottom:2px;font-size:10px;font-weight:700;align-items:center;color:var(--burgundy);
+  max-width:100%;margin-left:auto;margin-right:auto;
 }
-.info-grid-3 .label{white-space:nowrap}
 .info-grid-3 .line{
-  border-bottom:1px solid #000;
-  height:15px;
-  display:flex;
-  align-items:flex-end;
-  padding-left:4px;
-  font-weight:normal;
-  overflow:hidden;
-  white-space:nowrap;
-  font-size:12px;
+  border-bottom:1px solid rgba(107,31,42,.55);height:10px;display:flex;align-items:flex-end;
+  padding-left:2px;font-weight:normal;overflow:hidden;white-space:nowrap;font-size:11px;color:var(--ink);
 }
-
-/* ===== CALENDAR ===== */
-.calendar-wrapper{
-  position:relative;
-  flex-grow:1;
-  display:flex;
-  flex-direction:column;
-}
+.calendar-wrapper{position:relative;flex-grow:1;display:flex;flex-direction:column}
 .watermark{
-  position:absolute;
-  top:50%;
-  left:50%;
-  transform:translate(-50%,-50%) rotate(-25deg);
-  font-size:80px;
-  font-weight:900;
-  color:#000;
-  opacity:.04;
-  z-index:0;
-  pointer-events:none;
-  letter-spacing:5px;
-  white-space:nowrap;
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-25deg);
+  font-size:80px;font-weight:900;color:var(--burgundy);opacity:.045;z-index:0;
+  pointer-events:none;letter-spacing:5px;white-space:nowrap;
 }
 .grid-container{
-  display:grid;
-  grid-template-columns:repeat(7,1fr);
-  border:2px solid #000;
-  width:100%;
-  background:transparent;
-  position:relative;
-  z-index:1;
+  display:grid;grid-template-columns:repeat(7,1fr);border:2px solid var(--burgundy);
+  width:100%;background:transparent;position:relative;z-index:1;border-radius:6px;overflow:hidden;
 }
-
-/* ===== DAY HEADER ===== */
 .day-header{
-  background:#333;
-  color:#fff;
-  text-align:center;
-  font-weight:bold;
-  border:1px solid #000;
-  display:flex;
-  flex-direction:column;
-  justify-content:center;
-  line-height:1.1;
-  padding:2px 1px;
+  background:linear-gradient(180deg,var(--burgundy-light),var(--burgundy-dark));color:#fff;
+  text-align:center;font-weight:700;border:1px solid var(--burgundy-dark);
+  display:flex;flex-direction:column;justify-content:center;line-height:1.1;padding:2px 1px;
 }
-.day-title{font-size:10px;font-weight:bold}
-.day-subtitle{
-  font-size:6.5px;
-  font-weight:bold;
-  color:#fff;
-  margin-top:1px;
-  text-transform:uppercase;
-}
-
-/* ===== DAY CELL ===== */
-.day-cell{
-  display:flex;
-  flex-direction:column;
-  border:1px solid #000;
-  min-height:55px;
+.day-title{font-size:10px;font-weight:700;letter-spacing:.3px}
+.day-subtitle{font-size:6.5px;font-weight:700;color:var(--gold-light);margin-top:1px;text-transform:uppercase;letter-spacing:.2px}
+.day-cell{display:flex;flex-direction:column;border:1px solid rgba(107,31,42,.35);min-height:55px;position:relative;background:rgba(255,255,255,.85)}
+.day-number{background:var(--gold-soft);text-align:left;font-weight:700;font-size:10px;padding:0 4px;height:13px;line-height:13px;border-bottom:1px solid rgba(107,31,42,.35);width:100%;color:var(--burgundy)}
+.stamp-space{
+  flex:1;
+  min-height:0;
+  margin:3px 1px 1px;
   position:relative;
-  background:rgba(255,255,255,.7);
+  border-bottom:1px dotted rgba(107,31,42,.20);
 }
-.day-number{
-  background:#d9d9d9;
-  text-align:left;
-  font-weight:bold;
-  font-size:10px;
-  padding:0 4px;
-  height:13px;
-  line-height:13px;
-  border-bottom:1px solid #000;
-  width:100%;
+.stamp-space::after{
+  content:"STAMP / SIGN";
+  position:absolute;
+  left:0;right:0;bottom:3px;
+  text-align:center;
+  font-size:6px;
+  letter-spacing:.4px;
+  color:rgba(107,31,42,.22);
 }
-.stamp-space{flex-grow:1}
-.empty-cell{background:#f9f9f9;border:1px solid #000}
+.empty-cell{background:#faf7f2;border:1px solid rgba(107,31,42,.35)}
+.col-monday{background:#fff4d6!important}
+.col-saturday{background:#e8f0fb!important}
+.col-sunday{background:#fbe9ea!important}
 
-/* ===== HIGHLIGHT COLUMNS ===== */
-.col-monday   {background:#ffe699 !important}
-.col-saturday {background:#b3d9ff !important}
-.col-sunday   {background:#ffb3b3 !important}
-
-/* ===== PRINT (A4 PORTRAIT) ===== */
 @media print{
-  @page{size:A4 portrait;margin:0}
+  @page{size:210mm 297mm;margin:0}
   html,body{
-    width:210mm;
-    height:297mm;
-    margin:0;
-    padding:2mm 4mm;
-    background:#fff;
-    -webkit-print-color-adjust:exact;
-    print-color-adjust:exact;
+    width:210mm;min-height:297mm;margin:0!important;padding:0!important;background:#fff;
+    -webkit-print-color-adjust:exact;print-color-adjust:exact;color-adjust:exact;overflow:hidden;
   }
-  .controls{display:none}
+  .controls,.print-tip{display:none}
   .page-container{
-    padding:0;
-    margin:0;
-    box-shadow:none;
-    width:100%;
-    max-width:100%;
+    width:210mm;height:297mm;padding:4mm 6mm;margin:0;box-shadow:none;border-radius:0;
+    overflow:hidden;background:#fff;
   }
-  .form-wrapper{
-    height:144mm;
-    display:flex;
-    flex-direction:column;
-    page-break-inside:avoid;
-    margin-bottom:0;
-  }
+  .form-wrapper{height:140mm;display:flex;flex-direction:column;page-break-inside:avoid;margin-bottom:0}
+  .cut-line{height:4mm;margin:0;padding:0;border-bottom:1px dashed #6b1f2a;font-size:0}
+  .cut-line span{display:none}
   .header{height:8mm;margin:0}
-  .info-grid-3{height:9mm;margin:0 0 1mm 0}
-  .top-right-info{top:0;right:15px;font-size:11px}
+  .header h2{color:#6b1f2a}.header h3{color:#c9a227}
+  .info-grid-3{display:flex;flex-wrap:nowrap;align-items:center;gap:4px;font-size:11px;margin:5mm 0 2mm;width:100%}
+  .info-grid-3 .label{flex:0 0 auto;font-size:11px}
+  .info-grid-3 .line{flex:1 1 0;min-width:0;height:12px;font-size:11px}
+  .info-grid-3 .line:nth-of-type(1){flex:3 1 0}
+  .info-grid-3 .line:nth-of-type(2){flex:2 1 0}
+  .info-grid-3 .line:nth-of-type(3){flex:2 1 0}
+  .top-right-info{top:0;right:15px;font-size:16px;font-weight:800;color:#6b1f2a}
   .calendar-wrapper{flex-grow:1}
   .grid-container{
-    flex-grow:1;
-    display:grid;
-    grid-template-columns:repeat(7,1fr);
-    grid-template-rows:24px;
-    grid-auto-rows:1fr;
+    flex-grow:1;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:24px;
+    grid-auto-rows:1fr;border-color:#6b1f2a;border-radius:0;
   }
-  .day-header{height:24px;padding:0}
-  .day-title{font-size:10px}
-  .day-subtitle{font-size:7px;margin-top:0;line-height:1;font-weight:bold}
-  .day-cell{min-height:0;height:100%}
-  .day-number{font-size:10px;padding:0 4px;height:13px;line-height:13px;width:100%}
-  .cut-line{
-    margin:.5mm 0;
-    padding:0;
-    height:3mm;
-    border-bottom:1px dashed #000;
-  }
-  .cut-line span{display:none}
+  .day-header{height:26px;padding:0;background:#6b1f2a;border-color:#4e141d}
+  .day-title{font-size:10px}.day-subtitle{font-size:7px;margin-top:0;line-height:1;color:#e3c25a}
+  .day-cell{min-height:0;height:100%;padding:3px;border-color:rgba(107,31,42,.30)}
+  .day-number{font-size:10px;padding:0;width:19px;height:19px;line-height:19px;flex:0 0 19px;border-radius:5px;background:#6b1f2a;color:#fff}
+  .stamp-space{margin:3px 1px 1px;border-bottom:1px dotted rgba(107,31,42,.20)}
+  .stamp-space::after{font-size:6px;color:rgba(107,31,42,.22)}
+  .col-monday{background:#fff4d6!important}.col-saturday{background:#e8f0fb!important}.col-sunday{background:#fbe9ea!important}
+  .watermark{color:#6b1f2a;opacity:.045}
 }
-
-/* ===== RESPONSIVE (SKRIN KECIL) ===== */
-@media (max-width:640px){
-  body{margin:8px}
-  .page-container{padding:5mm}
-  .controls{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
-  .controls label{margin:0}
-  .controls select,
-  .controls input{margin-right:8px}
+@media(max-width:640px){
+  body{margin:0;padding:10px}
+  .page-container{padding:5mm;border-radius:12px}
+  .controls{padding:12px;gap:8px;top:8px}
+  .controls label{font-size:12px}
+  .controls select,.controls input{font-size:13px;padding:8px 10px}
+  .controls button{padding:9px 16px;font-size:13px}
+  .print-tip{font-size:11px;padding:7px 10px}
   .info-grid-3{grid-template-columns:auto 1fr;font-size:9px}
   .info-grid-3 .label{font-size:9px}
-  .top-right-info{font-size:10px;right:8px}
+  .top-right-info{font-size:12px;right:8px}
 }
 </style>
 </head>
 <body>
-
-<!-- ===== CONTROLS ===== -->
 <div class="controls">
-  <label for="monthSelect">Pilih Bulan: </label>
+  <label for="monthSelect">Bulan</label>
   <select id="monthSelect"></select>
-  <label for="yearInput">Tahun: </label>
-  <input type="number" id="yearInput" style="width:80px">
-  <button type="button" id="btnPrint">🖨️ Print</button>
+  <label for="yearInput">Tahun</label>
+  <input type="number" id="yearInput">
+  <button type="button" id="btnPrint">🖨️ Print / Save PDF</button>
+  <div class="print-tip">💡 Tip: Dalam dialog print, pilih <b>"Save as PDF"</b> untuk hasil sama di semua PC.</div>
 </div>
 
-<!-- ===== PAGE ===== -->
 <div class="page-container">
-
-  <!-- STAFF 1 -->
   <div class="form-wrapper">
     <div class="top-right-info"><span class="displayMonthYear"></span></div>
     <div class="header">
@@ -294,20 +198,16 @@ body{
       <h3>MONTHLY BRIEFING ATTENDANCE AND GROOMING CHECKLIST</h3>
     </div>
     <div class="info-grid-3">
-      <div class="label">NAME:</div><div class="line"></div>
-      <div class="label">DEPT:</div><div class="line"></div>
-      <div class="label">BRAND:</div><div class="line"></div>
+      <div class="label">NAME:</div><div class="line line-name"></div>
+      <div class="label">DEPT:</div><div class="line line-dept"></div>
+      <div class="label">BRAND:</div><div class="line line-brand"></div>
     </div>
     <div class="calendar-wrapper">
       <div class="watermark">PARKSON</div>
       <div class="grid-container" id="grid1"></div>
     </div>
   </div>
-
-  <!-- CUT LINE -->
   <div class="cut-line"><span>✂️ GUNTING DI SINI ✂️</span></div>
-
-  <!-- STAFF 2 -->
   <div class="form-wrapper">
     <div class="top-right-info"><span class="displayMonthYear"></span></div>
     <div class="header">
@@ -324,115 +224,90 @@ body{
       <div class="grid-container" id="grid2"></div>
     </div>
   </div>
-
 </div>
 
 <script>
 (function(){
   'use strict';
+  const monthSelect=document.getElementById('monthSelect');
+  const yearInput=document.getElementById('yearInput');
+  const btnPrint=document.getElementById('btnPrint');
+  const displayMonthYear=document.querySelectorAll('.displayMonthYear');
+  const grids=[document.getElementById('grid1'),document.getElementById('grid2')];
 
-  /* ===== ELEMEN ===== */
-  const monthSelect     = document.getElementById('monthSelect');
-  const yearInput       = document.getElementById('yearInput');
-  const btnPrint        = document.getElementById('btnPrint');
-  const displayMonthYear = document.querySelectorAll('.displayMonthYear');
-  const grids           = [document.getElementById('grid1'), document.getElementById('grid2')];
-
-  /* ===== DATA ===== */
-  const MONTHS = ["JANUARY","FEBRUARY","MARCH","APRIL","MAY","JUNE","JULY","AUGUST","SEPTEMBER","OCTOBER","NOVEMBER","DECEMBER"];
-
-  const DAYS_DATA = [
-    {day:"MONDAY",    text:"Ready for Service"},
-    {day:"TUESDAY",   text:"Acknowledge & Greet"},
-    {day:"WEDNESDAY", text:"Identify Needs"},
-    {day:"THURSDAY",  text:"Advise Solution"},
-    {day:"FRIDAY",    text:"Plus Selling"},
-    {day:"SATURDAY",  text:"Close the Sale"},
-    {day:"SUNDAY",    text:"Post Sale Service"}
+  const MONTHS=["JANUARY","FEBRUARY","MARCH","APRIL","MAY","JUNE","JULY","AUGUST","SEPTEMBER","OCTOBER","NOVEMBER","DECEMBER"];
+  const DAYS_DATA=[
+    {day:"MONDAY",text:"Ready for Service"},
+    {day:"TUESDAY",text:"Acknowledge & Greet"},
+    {day:"WEDNESDAY",text:"Identify Needs"},
+    {day:"THURSDAY",text:"Advise Solution"},
+    {day:"FRIDAY",text:"Plus Selling"},
+    {day:"SATURDAY",text:"Close the Sale"},
+    {day:"SUNDAY",text:"Post Sale Service"}
   ];
 
-  /* ===== ISI DROPDOWN BULAN ===== */
-  MONTHS.forEach((name, index) => {
-    const opt = document.createElement('option');
-    opt.value = index;
-    opt.textContent = name;
-    monthSelect.appendChild(opt);
+  MONTHS.forEach((name,index)=>{
+    const opt=document.createElement('option');
+    opt.value=index;opt.textContent=name;monthSelect.appendChild(opt);
   });
 
-  /* ===== SET DEFAULT ===== */
-  const today = new Date();
-  monthSelect.value = today.getMonth();
-  yearInput.value   = today.getFullYear();
+  // Default: pilih bulan depan secara automatik mulai 25hb.
+  const today=new Date();
+  let defaultMonth=today.getMonth();
+  let defaultYear=today.getFullYear();
+  if(today.getDate()>=25){
+    defaultMonth++;
+    if(defaultMonth>11){defaultMonth=0;defaultYear++;}
+  }
+  monthSelect.value=defaultMonth;
+  yearInput.value=defaultYear;
 
-  /* ===== GENERATE KALENDAR ===== */
   function generateCalendar(){
-    const month = parseInt(monthSelect.value, 10);
-    const year  = parseInt(yearInput.value, 10);
-    if (isNaN(month) || isNaN(year)) return;
+    const month=parseInt(monthSelect.value,10);
+    const year=parseInt(yearInput.value,10);
+    if(Number.isNaN(month)||Number.isNaN(year)||year<1)return;
 
-    // Update label bulan/tahun
-    const label = `${MONTHS[month]} ${year}`;
-    displayMonthYear.forEach(el => el.textContent = label);
+    const label=`${MONTHS[month]} ${year}`;
+    displayMonthYear.forEach(el=>el.textContent=label);
 
-    const firstDay      = new Date(year, month, 1).getDay();      // 0=Sun
-    const daysInMonth   = new Date(year, month + 1, 0).getDate();
-    const startOffset   = (firstDay + 6) % 7;                     // Isnin = 0
+    const firstDay=new Date(year,month,1).getDay(); // 0=Ahad
+    const daysInMonth=new Date(year,month+1,0).getDate();
+    const startOffset=(firstDay+6)%7; // Isnin sebagai hari pertama
 
-    grids.forEach(grid => {
-      grid.innerHTML = '';
-
-      // Header hari
-      DAYS_DATA.forEach(d => {
-        const header = document.createElement('div');
-        header.className = 'day-header';
-        header.innerHTML = `
-          <div class="day-title">${d.day}</div>
-          <div class="day-subtitle">${d.text}</div>
-        `;
+    grids.forEach(grid=>{
+      grid.innerHTML='';
+      DAYS_DATA.forEach(d=>{
+        const header=document.createElement('div');
+        header.className='day-header';
+        header.innerHTML=`<div class="day-title">${d.day}</div><div class="day-subtitle">${d.text}</div>`;
         grid.appendChild(header);
       });
-
-      // Sel kosong sebelum hari pertama
-      for (let i = 0; i < startOffset; i++){
-        const empty = document.createElement('div');
-        empty.className = 'empty-cell';
-        grid.appendChild(empty);
+      for(let i=0;i<startOffset;i++){
+        const empty=document.createElement('div');
+        empty.className='empty-cell';grid.appendChild(empty);
       }
-
-      // Sel hari
-      for (let day = 1; day <= daysInMonth; day++){
-        const cell = document.createElement('div');
-        cell.className = 'day-cell';
-
-        const dow = (startOffset + day - 1) % 7;
-        if (dow === 0) cell.classList.add('col-monday');
-        if (dow === 5) cell.classList.add('col-saturday');
-        if (dow === 6) cell.classList.add('col-sunday');
-
-        cell.innerHTML = `
-          <div class="day-number"><span>${day}</span></div>
-          <div class="stamp-space"></div>
-        `;
+      for(let day=1;day<=daysInMonth;day++){
+        const cell=document.createElement('div');
+        cell.className='day-cell';
+        const dow=(startOffset+day-1)%7;
+        if(dow===0)cell.classList.add('col-monday');
+        if(dow===5)cell.classList.add('col-saturday');
+        if(dow===6)cell.classList.add('col-sunday');
+        cell.innerHTML=`<div class="day-number"><span>${day}</span></div><div class="stamp-space"></div>`;
         grid.appendChild(cell);
       }
-
-      // Sel kosong selepas hari terakhir
-      const totalCells   = startOffset + daysInMonth;
-      const remaining    = (7 - (totalCells % 7)) % 7;
-      for (let i = 0; i < remaining; i++){
-        const empty = document.createElement('div');
-        empty.className = 'empty-cell';
-        grid.appendChild(empty);
+      const totalCells=startOffset+daysInMonth;
+      const remaining=(7-(totalCells%7))%7;
+      for(let i=0;i<remaining;i++){
+        const empty=document.createElement('div');
+        empty.className='empty-cell';grid.appendChild(empty);
       }
     });
   }
 
-  /* ===== EVENT ===== */
-  monthSelect.addEventListener('change', generateCalendar);
-  yearInput.addEventListener('input', generateCalendar);
-  btnPrint.addEventListener('click', () => window.print());
-
-  /* ===== INIT ===== */
+  monthSelect.addEventListener('change',generateCalendar);
+  yearInput.addEventListener('input',generateCalendar);
+  btnPrint.addEventListener('click',()=>window.print());
   generateCalendar();
 })();
 </script>
