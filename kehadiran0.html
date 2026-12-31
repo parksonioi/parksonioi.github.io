@@ -137,7 +137,7 @@ body{
   }
   .controls,.print-tip{display:none}
   .page-container{
-    width:210mm;height:297mm;padding:4mm 6mm;margin:0;box-shadow:none;border-radius:0;
+    width:210mm;height:297mm;min-width:210mm;padding:4mm 6mm;margin:0;box-shadow:none;border-radius:0;
     overflow:hidden;background:#fff;
   }
   .form-wrapper{height:140mm;display:flex;flex-direction:column;page-break-inside:avoid;margin-bottom:0}
@@ -178,6 +178,56 @@ body{
   .info-grid-3 .label{font-size:9px}
   .top-right-info{font-size:12px;right:8px}
 }
+
+/* ===== LIVE A4 PREVIEW: paparan website ikut layout cetakan ===== */
+@media screen{
+  body{padding:16px;overflow-x:auto}
+  .page-container{
+    width:210mm;height:297mm;min-width:210mm;max-width:none;
+    padding:4mm 6mm;margin:0 auto 20px;border-radius:3px;
+    box-shadow:0 5px 24px rgba(0,0,0,.16);background:#fff;
+  }
+  .form-wrapper{
+    height:140mm;display:flex;flex-direction:column;
+    page-break-inside:avoid;margin-bottom:0;
+  }
+  .cut-line{height:4mm;margin:0;padding:0;border-bottom:1px dashed #6b1f2a;font-size:0}
+  .cut-line span{display:none}
+  .header{height:8mm;margin:0}
+  .header h2{color:#6b1f2a}
+  .header h3{color:#c9a227}
+  .info-grid-3{display:flex;flex-wrap:nowrap;align-items:center;gap:4px;font-size:11px;margin:5mm 0 2mm;width:100%}
+  .info-grid-3 .label{flex:0 0 auto;font-size:11px}
+  .info-grid-3 .line{flex:1 1 0;min-width:0;height:12px;font-size:11px}
+  .info-grid-3 .line:nth-of-type(1){flex:3 1 0}
+  .info-grid-3 .line:nth-of-type(2){flex:2 1 0}
+  .info-grid-3 .line:nth-of-type(3){flex:2 1 0}
+  .top-right-info{top:0;right:15px;font-size:16px;font-weight:800;color:#6b1f2a}
+  .calendar-wrapper{flex-grow:1;min-height:0}
+  .grid-container{
+    flex-grow:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));
+    grid-template-rows:24px repeat(6,minmax(0,1fr));border-color:#6b1f2a;border-radius:0;
+    height:100%;
+  }
+  .day-header{height:24px;padding:0;background:#6b1f2a;border-color:#4e141d}
+  .day-title{font-size:10px}
+  .day-subtitle{font-size:7px;margin-top:0;line-height:1;color:#e3c25a}
+  /* Calendar styling is intentionally identical to @media print */
+  .day-cell{min-height:0;height:100%;padding:3px;border-color:rgba(107,31,42,.30)}
+  .day-number{font-size:10px;padding:0;width:19px;height:19px;line-height:19px;flex:0 0 19px;border-radius:5px;background:#6b1f2a;color:#fff}
+  .stamp-space{margin:3px 1px 1px;border-bottom:1px dotted rgba(107,31,42,.20)}
+  .stamp-space::after{font-size:6px;color:rgba(107,31,42,.22)}
+  .col-monday{background:#fff4d6!important}
+  .col-saturday{background:#e8f0fb!important}
+  .col-sunday{background:#fbe9ea!important}
+  .watermark{color:#6b1f2a;opacity:.045}
+}
+@media screen and (max-width:640px){
+  body{padding:10px;}
+  .page-container{margin-left:0;margin-right:0;}
+  .controls{position:relative;top:auto;}
+}
+
 </style>
 </head>
 <body>
