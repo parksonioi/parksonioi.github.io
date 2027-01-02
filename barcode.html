@@ -333,8 +333,21 @@ input:focus-visible,.btn:focus-visible,.hist-item:focus-visible{
 }
 
 /* ===== SUB-SECTION ===== */
-.sub-section{ padding-top:14px; margin-top:14px; border-top:1px solid var(--border); }
-.sub-section:first-child{ padding-top:0; margin-top:0; border-top:none; }
+.sub-section{
+  position:relative;
+  padding-top:14px;
+  margin-top:14px;
+  border-top:none;
+}
+.sub-section::before{
+  content:'';
+  position:absolute;
+  top:0; left:0; right:0;
+  height:1.5px;
+  background:linear-gradient(90deg, var(--red) 0%, #ff5e6c 50%, var(--red) 100%);
+  border-radius:2px;
+}
+.sub-section:first-child::before{ display:none; }
 
 /* ===== HINT ===== */
 .hint{
@@ -510,7 +523,7 @@ input:focus-visible,.btn:focus-visible,.hist-item:focus-visible{
         <input id="receipt" maxlength="9" inputmode="numeric" enterkeyhint="next"></div>
     </div>
 
-    <div class="field" style="margin-bottom:10px">
+   <div class="field" style="display:none;margin-bottom:10px">
       <label>Nama / Label (optional)</label>
       <input id="labelName" maxlength="24" placeholder="e.g. John Doe" autocomplete="off">
     </div>
@@ -538,7 +551,7 @@ input:focus-visible,.btn:focus-visible,.hist-item:focus-visible{
   <!-- ⚡ CUSTOM -->
   <section class="card">
     <div class="field">
-      <label>⚡ Custom — Any text / number / symbol</label>
+      <label style="color:var(--red)">⚡ Custom — Any text / number / symbol</label>
       <input id="custom" maxlength="60" placeholder="e.g. ABC-123/xyz@2025" autocomplete="off" autocapitalize="off" spellcheck="false">
     </div>
 
@@ -570,7 +583,7 @@ input:focus-visible,.btn:focus-visible,.hist-item:focus-visible{
   <section class="card">
     <div class="sub-section">
       <div class="field">
-        <label>SKU (8 digits)</label>
+        <label style="color:var(--red)">SKU (8 digits)</label>
         <input id="sku" maxlength="8" inputmode="numeric" placeholder="8-digit SKU" enterkeyhint="next">
       </div>
       <div class="field" style="margin-top:8px">
@@ -588,7 +601,7 @@ input:focus-visible,.btn:focus-visible,.hist-item:focus-visible{
 
     <div class="sub-section">
       <div class="field">
-        <label>Staff ID (17 digits)</label>
+    <label style="color:var(--red)">Staff ID (17 digits)</label>
         <input id="staff" maxlength="17" inputmode="numeric" placeholder="17-digit Staff ID" enterkeyhint="next">
       </div>
       <div class="field" style="margin-top:8px">
