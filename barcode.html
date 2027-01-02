@@ -23,11 +23,9 @@
   --red:#E30613;
   --red-2:#c40511;
   --blue:#007AFF;
-  --blue-2:#0062cc;
   --shadow-1:0 1px 2px rgba(0,0,0,.03), 0 1px 8px rgba(0,0,0,.04);
   --shadow-2:0 2px 6px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.06);
   --shadow-red:0 4px 14px rgba(227,6,19,.22);
-  --shadow-blue:0 4px 14px rgba(0,122,255,.22);
 }
 @media (prefers-color-scheme:dark){
   :root{
@@ -43,7 +41,6 @@
     --shadow-1:0 1px 2px rgba(0,0,0,.2), 0 1px 8px rgba(0,0,0,.3);
     --shadow-2:0 2px 6px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.4);
     --shadow-red:0 4px 14px rgba(255,45,85,.3);
-    --shadow-blue:0 4px 14px rgba(10,132,255,.3);
   }
 }
 
@@ -96,11 +93,11 @@ label{
 }
 input{
   width:100%;
-  padding:13px 14px;
-  border-radius:13px;
+  padding:9px 12px;      /* <-- dari 13px 14px jadi 9px 12px */
+  border-radius:11px;    /* <-- optional: sudut sikit tajam bila nipis */
   border:1px solid var(--border-strong);
   background:var(--input);
-  font-size:16px;
+  font-size:16px;        /* <-- optional: dari 16px jadi 15px (atau kekal 16 untuk iOS) */
   font-weight:500;
   font-family:inherit;
   color:var(--text);
@@ -115,6 +112,10 @@ input:focus{
   box-shadow:0 0 0 3px rgba(227,6,19,.09);
 }
 input::placeholder{color:var(--muted);font-weight:400;opacity:.8}
+input:focus-visible,.btn:focus-visible,.hist-item:focus-visible{
+  outline:2px solid var(--blue);
+  outline-offset:2px;
+}
 
 /* ===== BUTTON ===== */
 .btn{
@@ -139,11 +140,6 @@ input::placeholder{color:var(--muted);font-weight:400;opacity:.8}
   box-shadow:0 2px 8px rgba(227,6,19,.18),
              inset 0 1px 0 rgba(255,255,255,.1);
 }
-.btn.blue{
-  background:linear-gradient(180deg, var(--blue) 0%, var(--blue-2) 100%);
-  box-shadow:var(--shadow-blue),
-             inset 0 1px 0 rgba(255,255,255,.15);
-}
 
 /* ===== OUTPUT ===== */
 .output{
@@ -166,30 +162,65 @@ input::placeholder{color:var(--muted);font-weight:400;opacity:.8}
   letter-spacing:.02em;
 }
 
-/* ===== BARCODE BOX ===== */
+/* ===== BARCODE CARD DESIGN (rapat) ===== */
 .barcode-box{
   position:relative;
-  background:#fff;
-  border-radius:12px;
-  padding:10px;
-  box-shadow:var(--shadow-1);
+  background:linear-gradient(180deg,#fff 0%,#fafafa 100%);
+  border-radius:16px;
+  padding:12px 10px 8px;
+  box-shadow:0 2px 8px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+  border:1px solid rgba(0,0,0,.06);
   cursor:pointer;
   transition:transform .3s cubic-bezier(.25,.46,.45,.94), box-shadow .3s;
-  user-select:none;-webkit-user-select:none;
   width:100%;
-  display:flex;
-  justify-content:center;
-  align-items:center;
   overflow:hidden;
+  touch-action:manipulation;
+  transform-origin:center center;
+}
+.barcode-box::before{
+  content:'';
+  position:absolute; top:0; left:0; right:0; height:3px;
+  background:linear-gradient(90deg, var(--red) 0%, #ff5e6c 50%, var(--red) 100%);
+}
+.barcode-inner{
+  display:flex; flex-direction:column; align-items:center; gap:2px;
+  width:100%;
+}
+/* Nama: font sama seperti nombor barcode, kelabu, tebal sedikit */
+.bc-head{
+  font-family:'Courier New', Courier, monospace;
+  font-size:13px;
+  font-weight:700;
+  letter-spacing:.04em;
+  color:#6e6e73;
+  min-height:0;
+  line-height:1.1;
+  width:100%;
+  text-align:center;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  margin-bottom:1px;
+}
+.bc-head:empty{ display:none; }
+.bc-foot{
+  font-family:'Courier New', Courier, monospace;
+  font-size:12.5px;
+  font-weight:700;
+  color:#1c1c1e;
+  letter-spacing:.04em;
+  min-height:0;
+  line-height:1.1;
+  margin-top:1px;
 }
 .barcode-box svg{
-  width:100%;height:auto;display:block;
-  background:#fff;border-radius:8px;max-width:100%;
+  width:100%; height:auto; display:block; max-width:100%;
+  background:transparent;
+  margin:0;
 }
 .barcode-box.zoom{
-  transform:scale(1.5);
+  transform:scale(1.35);
   z-index:10;
   box-shadow:0 12px 48px rgba(0,0,0,.22);
+  max-width:92vw;
 }
 
 /* ===== QR BOX ===== */
@@ -205,23 +236,26 @@ input::placeholder{color:var(--muted);font-weight:400;opacity:.8}
   cursor:pointer;
   transition:transform .3s cubic-bezier(.25,.46,.45,.94), box-shadow .3s;
   width:fit-content;
+  touch-action:manipulation;
+  transform-origin:center center;
 }
 .qr-box canvas{
   width:150px!important;height:150px!important;
   display:block;max-width:100%;
 }
 .qr-box.zoom{
-  transform:scale(1.5);
+  transform:scale(1.35);
   z-index:10;
   box-shadow:0 12px 48px rgba(0,0,0,.22);
+  max-width:92vw;
 }
 
 /* ===== SMALL BAR (SKU / STAFF) ===== */
 .small-bar{
   width:100%;
   background:#fff;
-  border-radius:11px;
-  padding:8px;
+  border-radius:14px;
+  padding:10px 8px 7px;
   border:1px solid var(--border-strong);
   display:none;
   cursor:pointer;
@@ -229,15 +263,26 @@ input::placeholder{color:var(--muted);font-weight:400;opacity:.8}
   margin-top:8px;
   justify-content:center;
   align-items:center;
+  touch-action:manipulation;
+  transform-origin:center center;
+  position:relative;
+  overflow:hidden;
+}
+.small-bar::before{
+  content:'';
+  position:absolute; top:0; left:0; right:0; height:2px;
+  background:linear-gradient(90deg, var(--red) 0%, #ff5e6c 50%, var(--red) 100%);
 }
 .small-bar.on{ display:flex; }
 .small-bar svg{
   width:100%;height:auto;display:block;max-width:100%;
+  margin:0;
 }
 .small-bar.zoom{
-  transform:scale(1.5);
+  transform:scale(1.35);
   z-index:10;
   box-shadow:0 12px 48px rgba(0,0,0,.22);
+  max-width:92vw;
 }
 
 /* ===== CUSTOM OUTPUT ===== */
@@ -247,31 +292,49 @@ input::placeholder{color:var(--muted);font-weight:400;opacity:.8}
   justify-content:center;
   align-items:center;
   background:#fff;
-  border-radius:11px;
-  padding:10px;
+  border-radius:14px;
+  padding:10px 8px 7px;
   border:1px solid var(--border-strong);
   cursor:pointer;
   transition:transform .3s cubic-bezier(.25,.46,.45,.94), box-shadow .3s;
   margin-top:10px;
+  touch-action:manipulation;
+  transform-origin:center center;
+  position:relative;
+  overflow:hidden;
+}
+.custom-out::before{
+  content:'';
+  position:absolute; top:0; left:0; right:0; height:2px;
+  background:linear-gradient(90deg, var(--red) 0%, #ff5e6c 50%, var(--red) 100%);
 }
 .custom-out.on{ display:flex; }
 .custom-out svg{
   width:100%;height:auto;display:block;max-width:100%;
+  margin:0;
 }
 .custom-out.zoom{
-  transform:scale(1.5);
+  transform:scale(1.35);
   z-index:10;
   box-shadow:0 12px 48px rgba(0,0,0,.22);
+  max-width:92vw;
 }
 .custom-out.qr-style{
   width:fit-content;
   margin-left:auto;margin-right:auto;
   padding:12px;
 }
+.custom-out.qr-style::before{
+  background:linear-gradient(90deg, var(--blue) 0%, #5ac8fa 50%, var(--blue) 100%);
+}
 .custom-out.qr-style canvas{
   width:150px!important;height:150px!important;
   display:block;max-width:100%;
 }
+
+/* ===== SUB-SECTION ===== */
+.sub-section{ padding-top:14px; margin-top:14px; border-top:1px solid var(--border); }
+.sub-section:first-child{ padding-top:0; margin-top:0; border-top:none; }
 
 /* ===== HINT ===== */
 .hint{
@@ -326,51 +389,93 @@ input::placeholder{color:var(--muted);font-weight:400;opacity:.8}
 }
 .hist-list::-webkit-scrollbar{display:none}
 .hist-item{
+  display:grid;
+  grid-template-columns:1fr auto;
+  grid-template-rows:auto auto auto;
+  gap:0 6px;
   background:var(--input);
-  padding:7px 13px;
-  border-radius:10px;
+  padding:7px 8px 7px 12px;
+  border-radius:11px;
   font-size:11.5px;
   font-weight:500;
   color:var(--text-2);
-  white-space:nowrap;
   cursor:pointer;
   flex-shrink:0;
-  transition:transform .15s ease, background .15s ease;
   border:1px solid var(--border);
+  transition:transform .15s, background .15s;
+  max-width:195px;
+  min-width:155px;
   letter-spacing:.01em;
 }
 .hist-item:active{
-  transform:scale(.94);
+  transform:scale(.96);
   background:var(--border-strong);
 }
+.hist-item .h-type{
+  grid-column:1; grid-row:1;
+  font-size:9px; font-weight:700; letter-spacing:.06em;
+  text-transform:uppercase; color:var(--muted);
+}
+.hist-item .h-code{
+  grid-column:1; grid-row:2;
+  font-weight:600; color:var(--text); font-size:11px;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.hist-item .h-name{
+  grid-column:1; grid-row:3;
+  font-size:9.5px; color:var(--muted);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  max-width:100%;
+}
+.hist-item .h-actions{
+  grid-column:2; grid-row:1 / span 3;
+  align-self:center;
+  display:flex; flex-direction:column; gap:2px;
+}
+.hist-item .h-btn{
+  background:none; border:none; padding:4px 6px; border-radius:7px;
+  font-size:12px; cursor:pointer; color:var(--muted);
+  font-family:inherit; line-height:1;
+}
+.hist-item .h-btn:active{ background:rgba(0,0,0,.06); }
+.hist-item .h-btn.del{ color:var(--red); }
 
-/* ===== TOAST ===== */
+/* ===== TOAST (iOS-style notification di atas) ===== */
 .toast{
   position:fixed;
-  bottom:24px;
+  top:calc(env(safe-area-inset-top, 0px) + 10px);
   left:50%;
-  transform:translateX(-50%) translateY(20px);
-  background:rgba(28,28,30,.94);
-  backdrop-filter:blur(16px) saturate(180%);
-  -webkit-backdrop-filter:blur(16px) saturate(180%);
+  right:auto;
+  bottom:auto;
+  transform:translateX(-50%) translateY(-120%) scale(.96);
+  background:rgba(28,28,30,.92);
+  backdrop-filter:blur(20px) saturate(180%);
+  -webkit-backdrop-filter:blur(20px) saturate(180%);
   color:#fff;
-  padding:11px 20px;
-  border-radius:14px;
-  font-size:13px;
-  font-weight:500;
+  padding:12px 18px;
+  border-radius:16px;
+  font-size:13.5px;
+  font-weight:600;
   opacity:0;
-  transition:all .32s cubic-bezier(.25,.1,.25,1);
+  transition:opacity .3s ease, transform .35s cubic-bezier(.25,.1,.25,1);
   pointer-events:none;
-  z-index:999;
-  box-shadow:0 8px 32px rgba(0,0,0,.22);
+  z-index:9999;
+  box-shadow:0 8px 32px rgba(0,0,0,.24), 0 1px 0 rgba(255,255,255,.08) inset;
   letter-spacing:.01em;
-  max-width:90vw;
+  max-width:calc(100vw - 32px);
   text-align:center;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  border:1px solid rgba(255,255,255,.08);
 }
 .toast.on{
   opacity:1;
-  transform:translateX(-50%) translateY(0);
+  transform:translateX(-50%) translateY(0) scale(1);
 }
+.toast.ok{   background:rgba(36,138,61,.94);  }
+.toast.warn{ background:rgba(255,159,10,.96); color:#1c1c1e; }
+.toast.err{  background:rgba(227,6,19,.94);   }
 
 /* ===== RESPONSIVE ===== */
 @media (max-width:420px){
@@ -378,8 +483,8 @@ input::placeholder{color:var(--muted);font-weight:400;opacity:.8}
   .card{padding:14px;border-radius:16px}
   .row{flex-direction:column}
   .field.s,.field.l{flex:1}
-  input{padding:14px 13px;font-size:16px}
-  .btn{padding:16px;font-size:15px}
+  input{padding:10px 12px;font-size:15px}   /* <-- samakan/kurangkan sikit */
+  .btn{padding:14px;font-size:15px}         /* optional: button pun boleh nipis sikit */
   .qr-box canvas,
   .custom-out.qr-style canvas{width:140px!important;height:140px!important}
 }
@@ -394,17 +499,62 @@ input::placeholder{color:var(--muted);font-weight:400;opacity:.8}
 
 <div class="wrap">
 
-  <!-- ⚡ CUSTOM (paling atas) -->
+  <!-- 🧾 RECEIPT -->
+  <section class="card">
+    <div class="row">
+      <div class="field s"><label>Store</label>
+        <input id="store" value="127" maxlength="3" inputmode="numeric" enterkeyhint="next"></div>
+      <div class="field s"><label>POS</label>
+        <input id="pos" maxlength="3" inputmode="numeric" enterkeyhint="next"></div>
+      <div class="field l"><label>Receipt</label>
+        <input id="receipt" maxlength="9" inputmode="numeric" enterkeyhint="next"></div>
+    </div>
+
+    <div class="field" style="margin-bottom:10px">
+      <label>Nama / Label (optional)</label>
+      <input id="labelName" maxlength="24" placeholder="e.g. John Doe" autocomplete="off">
+    </div>
+
+    <button class="btn" id="genBtn">⚡ Generate</button>
+
+    <div class="output" id="output">
+      <div class="code" id="codeTxt">—</div>
+
+      <div class="barcode-box" id="barBox" data-type="receipt">
+        <div class="barcode-inner">
+          <div class="bc-head" id="bcHead"></div>
+          <svg id="receiptBar"></svg>
+          <div class="bc-foot" id="bcFoot"></div>
+        </div>
+      </div>
+
+      <div class="qr-box" id="qrBox" data-type="qr">
+        <div id="qrCode"></div>
+      </div>
+      <p class="hint"><span>Tap = download PNG • Double-tap = zoom</span></p>
+    </div>
+  </section>
+
+  <!-- ⚡ CUSTOM -->
   <section class="card">
     <div class="field">
       <label>⚡ Custom — Any text / number / symbol</label>
       <input id="custom" maxlength="60" placeholder="e.g. ABC-123/xyz@2025" autocomplete="off" autocapitalize="off" spellcheck="false">
     </div>
 
+    <div class="field" style="margin-top:10px">
+      <label>Nama / Label (optional)</label>
+      <input id="customName" maxlength="24" placeholder="e.g. Supplier Barcode" autocomplete="off">
+    </div>
+
     <button class="btn" id="customBtn" style="margin-top:10px">⚡ Generate Barcode + QR</button>
 
     <div id="customBarBox" class="custom-out">
-      <svg id="customBar"></svg>
+      <div class="barcode-inner">
+        <div class="bc-head" id="customHead"></div>
+        <svg id="customBar"></svg>
+        <div class="bc-foot" id="customFoot"></div>
+      </div>
     </div>
 
     <div id="customQrBox" class="custom-out qr-style">
@@ -416,46 +566,42 @@ input::placeholder{color:var(--muted);font-weight:400;opacity:.8}
     </p>
   </section>
 
-  <!-- 🧾 RECEIPT -->
-  <section class="card">
-    <div class="row">
-      <div class="field s"><label>Store</label>
-        <input id="store" value="127" maxlength="3" inputmode="numeric"></div>
-      <div class="field s"><label>POS</label>
-        <input id="pos" maxlength="3" inputmode="numeric"></div>
-      <div class="field l"><label>Receipt</label>
-        <input id="receipt" maxlength="9" inputmode="numeric"></div>
-    </div>
-    <button class="btn" id="genBtn">⚡ Generate</button>
-
-    <div class="output" id="output">
-      <div class="code" id="codeTxt">—</div>
-      <div class="barcode-box" id="barBox" data-type="receipt">
-        <svg id="receiptBar"></svg>
-      </div>
-      <div class="qr-box" id="qrBox" data-type="qr">
-        <div id="qrCode"></div>
-      </div>
-      <p class="hint"><span>Tap = download PNG • Double-tap = zoom</span></p>
-    </div>
-  </section>
-
   <!-- 🏷️ SKU & STAFF -->
   <section class="card">
-    <div class="field">
-      <label>SKU (8 digits)</label>
-      <input id="sku" maxlength="8" inputmode="numeric" placeholder="8-digit SKU">
-    </div>
-    <div class="small-bar" id="skuBox" data-type="sku">
-      <svg id="skuBar"></svg>
+    <div class="sub-section">
+      <div class="field">
+        <label>SKU (8 digits)</label>
+        <input id="sku" maxlength="8" inputmode="numeric" placeholder="8-digit SKU" enterkeyhint="next">
+      </div>
+      <div class="field" style="margin-top:8px">
+        <label>Nama / Label SKU (optional)</label>
+        <input id="skuName" maxlength="24" placeholder="e.g. Product A" autocomplete="off">
+      </div>
+      <div class="small-bar" id="skuBox" data-type="sku">
+        <div class="barcode-inner">
+          <div class="bc-head" id="skuHead"></div>
+          <svg id="skuBar"></svg>
+          <div class="bc-foot" id="skuFoot"></div>
+        </div>
+      </div>
     </div>
 
-    <div class="field" style="margin-top:12px">
-      <label>Staff ID (17 digits)</label>
-      <input id="staff" maxlength="17" inputmode="numeric" placeholder="17-digit Staff ID">
-    </div>
-    <div class="small-bar" id="staffBox" data-type="staff">
-      <svg id="staffBar"></svg>
+    <div class="sub-section">
+      <div class="field">
+        <label>Staff ID (17 digits)</label>
+        <input id="staff" maxlength="17" inputmode="numeric" placeholder="17-digit Staff ID" enterkeyhint="next">
+      </div>
+      <div class="field" style="margin-top:8px">
+        <label>Nama / Label Staff (optional)</label>
+        <input id="staffName" maxlength="24" placeholder="e.g. Staff Name" autocomplete="off">
+      </div>
+      <div class="small-bar" id="staffBox" data-type="staff">
+        <div class="barcode-inner">
+          <div class="bc-head" id="staffHead"></div>
+          <svg id="staffBar"></svg>
+          <div class="bc-foot" id="staffFoot"></div>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -463,7 +609,7 @@ input::placeholder{color:var(--muted);font-weight:400;opacity:.8}
   <section class="card">
     <div class="hist-head">
       <h4>📜 Recent</h4>
-      <button class="clear" onclick="clearHistory()">Clear</button>
+      <button class="clear" onclick="clearHistory()">Clear All</button>
     </div>
     <div class="hist-list" id="histList"></div>
   </section>
@@ -477,91 +623,97 @@ input::placeholder{color:var(--muted);font-weight:400;opacity:.8}
 const $ = id => document.getElementById(id);
 const pad = (v,l) => String(v||'').padStart(l,'0');
 
-function toast(msg, ms=1500){
+let toastTimer = null;
+function toast(msg, ms=1500, type=''){
   const t = $('toast');
   t.textContent = msg;
-  t.classList.add('on');
-  clearTimeout(t._h);
-  t._h = setTimeout(()=>t.classList.remove('on'), ms);
+  t.className = 'toast on' + (type ? ' ' + type : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>{
+    t.classList.remove('on');
+    setTimeout(()=>{ if(!t.classList.contains('on')) t.className='toast'; }, 350);
+  }, ms);
 }
 
-/* ============ AUTO-FIT WIDTH ============ */
+/* ============ CODE128 MODULES ============ */
+const CODE128_MODULES = n => 11 + n*11 + 11 + 13 + 20;
 function fitBarcodeWidth(){
   const screenW = Math.min(window.innerWidth, 520);
   return Math.max(240, screenW - 60);
 }
+function calcBarWidth(text, maxW){
+  return Math.max(0.8, Math.min(3, maxW / CODE128_MODULES(text.length)));
+}
 
-/* ============ DOWNLOAD SVG → PNG ============ */
-function downloadSVG(svgEl, name){
+/* ============ DOWNLOAD SVG → PNG (nama + nombor rapat) ============ */
+function downloadSVG(svgEl, name, label='', code=''){
   const xml = new XMLSerializer().serializeToString(svgEl);
-  const svg64 = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(xml)));
+  const svgBlob = new Blob([xml], {type:'image/svg+xml;charset=utf-8'});
+  const url = URL.createObjectURL(svgBlob);
   const img = new Image();
   img.onload = () => {
-    const c = document.createElement('canvas');
     const scale = 3;
-    c.width = img.width * scale;
-    c.height = img.height * scale;
+    const padX = 36, padY = 18;
+    const labelH = label ? 26 : 0;
+    const codeH  = code  ? 24 : 0;
+    const c = document.createElement('canvas');
+    c.width  = img.width * scale + padX * 2;
+    c.height = img.height * scale + padY * 2 + (labelH + codeH) * scale;
     const ctx = c.getContext('2d');
     ctx.fillStyle = '#fff';
     ctx.fillRect(0,0,c.width,c.height);
-    ctx.drawImage(img,0,0,c.width,c.height);
-    c.toBlob(blob => {
-      const url = URL.createObjectURL(blob);
+
+    let y = padY * scale;
+    if(label){
+      ctx.fillStyle = '#6e6e73';
+      ctx.font = `700 ${13*scale}px 'Courier New', monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(label, c.width/2, y + (labelH*scale) - 4*scale);
+      y += labelH * scale;
+    }
+    ctx.drawImage(img, padX, y, img.width*scale, img.height*scale);
+    y += img.height * scale;
+
+    if(code){
+      ctx.fillStyle = '#1c1c1e';
+      ctx.font = `700 ${12.5*scale}px 'Courier New', monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText(code, c.width/2, y + 4*scale);
+    }
+
+    c.toBlob(b => {
+      const u = URL.createObjectURL(b);
       const a = document.createElement('a');
-      a.href = url; a.download = name + '.png';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(()=>URL.revokeObjectURL(url), 1000);
-      toast('⬇️ ' + name + '.png');
+      a.href = u; a.download = name + '.png';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(()=>URL.revokeObjectURL(u), 1000);
+      URL.revokeObjectURL(url);
+      toast('⬇️ ' + name + '.png', 1400, 'ok');
     }, 'image/png');
   };
-  img.src = svg64;
+  img.onerror = () => { URL.revokeObjectURL(url); toast('⚠️ Download failed', 1600, 'err'); };
+  img.src = url;
 }
 
 /* ============ DOWNLOAD QR ============ */
-function downloadQR(name){
-  const canvas = $('qrCode').querySelector('canvas');
-  if(!canvas){ toast('⚠️ QR not ready'); return; }
-  const c = document.createElement('canvas');
-  c.width = canvas.width;
-  c.height = canvas.height;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = '#fff';
-  ctx.fillRect(0,0,c.width,c.height);
-  ctx.drawImage(canvas,0,0);
-  c.toBlob(blob => {
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = name + '_QR.png';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(()=>URL.revokeObjectURL(url), 1000);
-    toast('⬇️ ' + name + '_QR.png');
-  }, 'image/png');
-}
-
-/* ============ DOWNLOAD QR BY CONTAINER ============ */
-function downloadQRByName(containerId, name){
+function downloadQR(containerId, name){
   const canvas = $(containerId).querySelector('canvas');
-  if(!canvas){ toast('⚠️ QR not ready'); return; }
+  if(!canvas){ toast('⚠️ QR not ready', 1200, 'warn'); return; }
   const c = document.createElement('canvas');
-  c.width = canvas.width;
-  c.height = canvas.height;
+  c.width = canvas.width; c.height = canvas.height;
   const ctx = c.getContext('2d');
   ctx.fillStyle = '#fff';
   ctx.fillRect(0,0,c.width,c.height);
   ctx.drawImage(canvas,0,0);
-  c.toBlob(blob => {
-    const url = URL.createObjectURL(blob);
+  c.toBlob(b => {
+    const u = URL.createObjectURL(b);
     const a = document.createElement('a');
-    a.href = url; a.download = name + '.png';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(()=>URL.revokeObjectURL(url), 1000);
-    toast('⬇️ ' + name + '.png');
+    a.href = u; a.download = name + '.png';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(u), 1000);
+    toast('⬇️ ' + name + '.png', 1400, 'ok');
   }, 'image/png');
 }
 
@@ -590,36 +742,44 @@ function toggleZoom(el){
   }
 }
 
-/* ============ iOS-safe copy ============ */
-function copyText(text){
+/* ============ CLIPBOARD (tanpa popup Android) ============ */
+function copyText(text, onDone){
   if(navigator.clipboard && window.isSecureContext){
-    navigator.clipboard.writeText(text).catch(()=>{});
+    navigator.clipboard.writeText(text)
+      .then(()=>{ if(onDone) onDone(true); })
+      .catch(()=>{ if(onDone) onDone(false); });
   } else {
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.position = 'fixed'; ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.select();
-    try{ document.execCommand('copy'); }catch(e){}
-    document.body.removeChild(ta);
+    if(onDone) onDone(false);
   }
 }
 
 /* ============ BIND RECEIPT ============ */
 bindTapDoubleTap($('barBox'),
-  () => downloadSVG($('receiptBar'), $('codeTxt').textContent.replace(/[^A-Za-z0-9]/g,'_')),
+  () => {
+    const code = $('codeTxt').textContent;
+    const label = $('bcHead').textContent.trim();
+    downloadSVG($('receiptBar'), code.replace(/[^A-Za-z0-9]/g,'_'), label, code);
+  },
   () => toggleZoom($('barBox'))
 );
 bindTapDoubleTap($('qrBox'),
-  () => downloadQR($('codeTxt').textContent.replace(/[^A-Za-z0-9]/g,'_')),
+  () => downloadQR('qrCode', $('codeTxt').textContent.replace(/[^A-Za-z0-9]/g,'_')),
   () => toggleZoom($('qrBox'))
 );
 bindTapDoubleTap($('skuBox'),
-  () => downloadSVG($('skuBar'), 'SKU_' + $('sku').value),
+  () => {
+    const code = $('sku').value.trim();
+    const label = $('skuHead').textContent.trim();
+    downloadSVG($('skuBar'), 'SKU_' + code, label, code);
+  },
   () => toggleZoom($('skuBox'))
 );
 bindTapDoubleTap($('staffBox'),
-  () => downloadSVG($('staffBar'), 'STAFF_' + $('staff').value),
+  () => {
+    const code = $('staff').value.trim();
+    const label = $('staffHead').textContent.trim();
+    downloadSVG($('staffBar'), 'STAFF_' + code, label, code);
+  },
   () => toggleZoom($('staffBox'))
 );
 
@@ -630,10 +790,10 @@ function generateReceipt(){
   const p = pad($('pos').value,3);
   const r = pad($('receipt').value,9);
   if(!$('store').value || !$('pos').value || !$('receipt').value){
-    toast('⚠️ Fill Store, POS & Receipt'); return;
+    toast('⚠️ Fill Store, POS & Receipt', 1800, 'warn'); return;
   }
   const code = `T000${s}-${p}${r}`;
-  if(code === lastCode) return;
+  const label = $('labelName').value.trim();
   lastCode = code;
 
   $('output').classList.add('on');
@@ -641,34 +801,29 @@ function generateReceipt(){
   $('barBox').classList.remove('zoom');
   $('qrBox').classList.remove('zoom');
 
-  const modules = code.length * 11 + 20;
-  const targetW = fitBarcodeWidth();
-  const barWidth = Math.max(1, Math.min(3, targetW / modules));
+  $('bcHead').textContent = label || '';
+  $('bcFoot').textContent = code;
 
+  const barWidth = calcBarWidth(code, fitBarcodeWidth());
   JsBarcode('#receiptBar', code, {
     format:'CODE128',
     width: barWidth,
-    height: 100,
-    displayValue:true,
-    fontSize: 20,
-    textMargin: 8,
-    margin: 10,
-    background:'#ffffff',
+    height: 65,
+    displayValue:false,
+    margin: 2,
+    background:'transparent',
     lineColor:'#000000'
   });
-
   const svg = $('receiptBar');
   svg.setAttribute('preserveAspectRatio','xMidYMid meet');
-  svg.style.width = '100%';
-  svg.style.height = 'auto';
+  svg.style.width='100%'; svg.style.height='auto';
 
-  const qr = $('qrCode'); qr.innerHTML = '';
+  const qr = $('qrCode'); qr.innerHTML='';
   new QRCode(qr, { text:code, width:150, height:150,
     colorDark:'#000000', colorLight:'#ffffff' });
 
-  copyText(code);
-  saveHistory(code);
-  toast('✅ ' + code);
+  saveHistory('receipt', code, label);
+  toast('✅ ' + code, 1500, 'ok');
 }
 
 /* ============ SKU ============ */
@@ -678,27 +833,26 @@ function generateSku(){
     $('skuBox').classList.add('on');
     $('skuBox').classList.remove('zoom');
 
-    const modules = v.length * 11 + 20;
-    const barWidth = Math.max(1, Math.min(2.5, fitBarcodeWidth() / modules));
+    const label = $('skuName').value.trim();
+    $('skuHead').textContent = label || '';
+    $('skuFoot').textContent = v;
 
+    const bw = calcBarWidth(v, fitBarcodeWidth());
     JsBarcode('#skuBar', v, {
       format:'CODE128',
-      width: barWidth,
-      height: 70,
-      displayValue:true,
-      fontSize: 14,
-      textMargin: 5,
-      margin: 8,
-      background:'#ffffff',
+      width: bw,
+      height: 52,
+      displayValue:false,
+      margin: 2,
+      background:'transparent',
       lineColor:'#000000'
     });
     const svg = $('skuBar');
     svg.setAttribute('preserveAspectRatio','xMidYMid meet');
-    svg.style.width = '100%';
-    svg.style.height = 'auto';
+    svg.style.width='100%'; svg.style.height='auto';
 
-    copyText(v);
-    toast('✅ SKU ' + v, 900);
+    saveHistory('sku', v, label);
+    toast('✅ SKU ' + v, 900, 'ok');
   } else {
     $('skuBox').classList.remove('on');
     $('skuBar').innerHTML = '';
@@ -712,79 +866,72 @@ function generateStaff(){
     $('staffBox').classList.add('on');
     $('staffBox').classList.remove('zoom');
 
-    const modules = v.length * 11 + 20;
-    const barWidth = Math.max(0.8, Math.min(2, fitBarcodeWidth() / modules));
+    const label = $('staffName').value.trim();
+    $('staffHead').textContent = label || '';
+    $('staffFoot').textContent = v;
 
+    const bw = calcBarWidth(v, fitBarcodeWidth());
     JsBarcode('#staffBar', v, {
       format:'CODE128',
-      width: barWidth,
-      height: 65,
-      displayValue:true,
-      fontSize: 12,
-      textMargin: 5,
-      margin: 8,
-      background:'#ffffff',
+      width: bw,
+      height: 52,
+      displayValue:false,
+      margin: 2,
+      background:'transparent',
       lineColor:'#000000'
     });
     const svg = $('staffBar');
     svg.setAttribute('preserveAspectRatio','xMidYMid meet');
-    svg.style.width = '100%';
-    svg.style.height = 'auto';
+    svg.style.width='100%'; svg.style.height='auto';
 
-    copyText(v);
-    toast('✅ Staff ' + v, 900);
+    saveHistory('staff', v, label);
+    toast('✅ Staff ' + v, 900, 'ok');
   } else {
     $('staffBox').classList.remove('on');
     $('staffBar').innerHTML = '';
   }
 }
 
-/* ============ CUSTOM: BARCODE + QR SERENTAK ============ */
+/* ============ CUSTOM ============ */
 function generateCustom(){
   const raw = $('custom').value.trim();
-  if(!raw){ toast('⚠️ Enter something first'); return; }
+  if(!raw){ toast('⚠️ Enter something first', 1500, 'warn'); return; }
+  const isAscii = /^[\x20-\x7E]+$/.test(raw);
+  const label = $('customName').value.trim();
 
-  const isAscii = !/[^\x20-\x7E]/.test(raw);
+  $('customBarBox').classList.remove('zoom');
+  $('customQrBox').classList.remove('zoom');
 
-  /* ---- BARCODE ---- */
   if(isAscii){
     $('customBarBox').classList.add('on');
-    $('customBarBox').classList.remove('zoom');
+    $('customHead').textContent = label || '';
+    $('customFoot').textContent = raw;
 
-    const modules = raw.length * 11 + 20;
-    const barWidth = Math.max(0.8, Math.min(3, fitBarcodeWidth() / modules));
-
+    const bw = calcBarWidth(raw, fitBarcodeWidth());
     try{
       JsBarcode('#customBar', raw, {
         format:'CODE128',
-        width: barWidth,
-        height: 80,
-        displayValue:true,
-        fontSize: 16,
-        textMargin: 6,
-        margin: 8,
-        background:'#ffffff',
+        width: bw,
+        height: 58,
+        displayValue:false,
+        margin: 2,
+        background:'transparent',
         lineColor:'#000000'
       });
       const svg = $('customBar');
       svg.setAttribute('preserveAspectRatio','xMidYMid meet');
-      svg.style.width = '100%';
-      svg.style.height = 'auto';
+      svg.style.width='100%'; svg.style.height='auto';
     }catch(err){
       $('customBarBox').classList.remove('on');
       $('customBar').innerHTML = '';
     }
   } else {
-    $('customBarBox').classList.remove('on','zoom');
+    $('customBarBox').classList.remove('on');
     $('customBar').innerHTML = '';
   }
 
-  /* ---- QR ---- */
   $('customQrBox').classList.add('on');
-  $('customQrBox').classList.remove('zoom');
-
-  const qr = $('customQr');
-  qr.innerHTML = '';
+  const qr = $('customQr'); qr.innerHTML = '';
   new QRCode(qr, {
     text: raw,
     width: 150,
@@ -795,13 +942,8 @@ function generateCustom(){
   });
 
   $('customHint').style.display = 'block';
-  copyText(raw);
-
-  if(isAscii){
-    toast('✅ Barcode + QR: ' + raw, 1200);
-  } else {
-    toast('✅ QR only (barcode: ASCII only)', 1500);
-  }
+  saveHistory('custom', raw, label);
+  toast(isAscii ? ('✅ Barcode + QR: ' + raw) : '✅ QR only (barcode: ASCII only)', 1400, 'ok');
 }
 
 /* ============ BIND CUSTOM ============ */
@@ -814,51 +956,159 @@ $('custom').addEventListener('keydown', e => {
 });
 
 bindTapDoubleTap($('customBarBox'),
-  () => downloadSVG($('customBar'), 'CUSTOM_' + $('custom').value.replace(/[^A-Za-z0-9]/g,'_')),
+  () => {
+    const code = $('custom').value.trim();
+    const label = $('customHead').textContent.trim();
+    downloadSVG($('customBar'), 'CUSTOM_' + code.replace(/[^A-Za-z0-9]/g,'_'), label, code);
+  },
   () => toggleZoom($('customBarBox'))
 );
 bindTapDoubleTap($('customQrBox'),
-  () => downloadQRByName('customQr', 'CUSTOM_QR_' + $('custom').value.replace(/[^A-Za-z0-9]/g,'_')),
+  () => downloadQR('customQr', 'CUSTOM_QR_' + $('custom').value.replace(/[^A-Za-z0-9]/g,'_')),
   () => toggleZoom($('customQrBox'))
 );
 
 /* ============ HISTORY ============ */
-function saveHistory(code){
-  let h = JSON.parse(localStorage.getItem('h') || '[]');
-  h = h.filter(x => x !== code);
-  h.unshift(code);
-  h = h.slice(0,12);
-  localStorage.setItem('h', JSON.stringify(h));
+const HIST_KEY = 'h3';
+const HIST_LIMIT = 20;
+
+function loadHistory(){
+  try{
+    const raw = localStorage.getItem(HIST_KEY);
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  try{
+    const old = JSON.parse(localStorage.getItem('h2') || '[]');
+    if(old.length){
+      const migrated = old.map(x => ({ type:'receipt', code:x.code, label:x.label || '' }));
+      localStorage.setItem(HIST_KEY, JSON.stringify(migrated));
+      return migrated;
+    }
+  }catch(e){}
+  return [];
+}
+
+function saveHistory(type, code, label=''){
+  let h = loadHistory();
+  h = h.filter(x => !(x.type === type && x.code === code));
+  h.unshift({ type, code, label });
+  h = h.slice(0, HIST_LIMIT);
+  localStorage.setItem(HIST_KEY, JSON.stringify(h));
   renderHistory();
 }
 
+function deleteHistoryItem(type, code){
+  let h = loadHistory();
+  h = h.filter(x => !(x.type === type && x.code === code));
+  localStorage.setItem(HIST_KEY, JSON.stringify(h));
+  renderHistory();
+  toast('🗑️ Deleted', 1000, 'ok');
+}
+
 function renderHistory(){
-  const h = JSON.parse(localStorage.getItem('h') || '[]');
+  const h = loadHistory();
   const list = $('histList');
   list.innerHTML = '';
-  h.forEach(code => {
+  if(!h.length){
+    const empty = document.createElement('div');
+    empty.className = 'hist-item';
+    empty.style.opacity = '.5';
+    empty.style.cursor = 'default';
+    empty.innerHTML = '<span class="h-code">No history</span>';
+    list.appendChild(empty);
+    return;
+  }
+  h.forEach(item => {
     const d = document.createElement('div');
     d.className = 'hist-item';
-    d.textContent = code;
-    d.onclick = () => {
-      copyText(code);
-      const parts = code.split('-');
-      const s = parts[0].replace('T000','');
-      const pr = parts[1] || '';
-      $('store').value = s.slice(0,3);
-      $('pos').value = pr.slice(0,3);
-      $('receipt').value = pr.slice(3);
-      lastCode = '';
-      generateReceipt();
+
+    const typeEl = document.createElement('span');
+    typeEl.className = 'h-type';
+    typeEl.textContent = item.type;
+
+    const codeEl = document.createElement('span');
+    codeEl.className = 'h-code';
+    codeEl.textContent = item.code;
+
+    const nameEl = document.createElement('span');
+    nameEl.className = 'h-name';
+    nameEl.textContent = item.label || '';
+
+    const actions = document.createElement('div');
+    actions.className = 'h-actions';
+
+    const editBtn = document.createElement('button');
+    editBtn.className = 'h-btn';
+    editBtn.textContent = '✏️';
+    editBtn.title = 'Edit name';
+
+    const delBtn = document.createElement('button');
+    delBtn.className = 'h-btn del';
+    delBtn.textContent = '🗑️';
+    delBtn.title = 'Delete';
+
+    actions.append(editBtn, delBtn);
+    d.append(typeEl, codeEl, nameEl, actions);
+
+    d.onclick = (e) => {
+      if(e.target === editBtn || e.target === delBtn) return;
+      loadHistoryItem(item);
     };
+
+    editBtn.onclick = (e) => {
+      e.stopPropagation();
+      const newName = prompt('Nama untuk ' + item.code + ':', item.label || '');
+      if(newName === null) return;
+      let h = loadHistory();
+      const found = h.find(x => x.type === item.type && x.code === item.code);
+      if(found){
+        found.label = newName.trim().slice(0,24);
+        localStorage.setItem(HIST_KEY, JSON.stringify(h));
+        renderHistory();
+        toast('✏️ Name updated', 1200, 'ok');
+      }
+    };
+
+    delBtn.onclick = (e) => {
+      e.stopPropagation();
+      deleteHistoryItem(item.type, item.code);
+    };
+
     list.appendChild(d);
   });
 }
 
+function loadHistoryItem(item){
+  if(item.type === 'receipt'){
+    const parts = item.code.split('-');
+    $('store').value   = parts[0].replace('T000','').slice(0,3);
+    $('pos').value     = (parts[1]||'').slice(0,3);
+    $('receipt').value = (parts[1]||'').slice(3);
+    $('labelName').value = item.label || '';
+    lastCode = '';
+    generateReceipt();
+  } else if(item.type === 'sku'){
+    $('sku').value = item.code;
+    $('skuName').value = item.label || '';
+    generateSku();
+  } else if(item.type === 'staff'){
+    $('staff').value = item.code;
+    $('staffName').value = item.label || '';
+    generateStaff();
+  } else if(item.type === 'custom'){
+    $('custom').value = item.code;
+    $('customName').value = item.label || '';
+    generateCustom();
+  }
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
 function clearHistory(){
+  localStorage.removeItem(HIST_KEY);
+  localStorage.removeItem('h2');
   localStorage.removeItem('h');
   renderHistory();
-  toast('🗑️ Cleared');
+  toast('🗑️ All cleared', 1200, 'ok');
 }
 
 /* ============ INPUT EVENTS ============ */
@@ -873,6 +1123,19 @@ $('pos').addEventListener('input', function(){
 $('receipt').addEventListener('input', function(){
   this.value = this.value.replace(/\D/g,'');
 });
+$('labelName').addEventListener('input', function(){
+  if(lastCode) $('bcHead').textContent = this.value.trim();
+});
+$('skuName').addEventListener('input', function(){
+  if($('skuBox').classList.contains('on')) $('skuHead').textContent = this.value.trim();
+});
+$('staffName').addEventListener('input', function(){
+  if($('staffBox').classList.contains('on')) $('staffHead').textContent = this.value.trim();
+});
+$('customName').addEventListener('input', function(){
+  if($('customBarBox').classList.contains('on')) $('customHead').textContent = this.value.trim();
+});
+
 $('sku').addEventListener('input', function(){
   this.value = this.value.replace(/\D/g,'');
   generateSku();
@@ -895,11 +1158,22 @@ let resizeTimer;
 window.addEventListener('resize', () => {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => {
-    if(lastCode) { lastCode = ''; generateReceipt(); }
+    if(lastCode) generateReceipt();
     if($('sku').value.length === 8) generateSku();
     if($('staff').value.length === 17) generateStaff();
-    if($('custom').value.trim() && $('customQrBox').classList.contains('on')) generateCustom();
-  }, 300);
+    const raw = $('custom').value.trim();
+    if(raw && $('customQrBox').classList.contains('on') && /^[\x20-\x7E]+$/.test(raw)){
+      const bw = calcBarWidth(raw, fitBarcodeWidth());
+      JsBarcode('#customBar', raw, {
+        format:'CODE128', width:bw, height:58,
+        displayValue:false, margin:2,
+        background:'transparent', lineColor:'#000000'
+      });
+      const svg = $('customBar');
+      svg.setAttribute('preserveAspectRatio','xMidYMid meet');
+      svg.style.width='100%'; svg.style.height='auto';
+    }
+  }, 400);
 });
 
 /* ============ INIT ============ */
